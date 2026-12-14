@@ -1,0 +1,2478 @@
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/AI/RtsBattle.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/AI/RtsBattle.cs
+index 0b5de759a280abfdb7a659696ecc85c6e6a3460e..22a9c4d2511363877f5ecd3576f6d8fac7294f61 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/AI/RtsBattle.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/AI/RtsBattle.cs
+@@ -264,6 +264,13 @@ namespace Combat.Ai
+             {
+                 var system = _ship.Systems.All[i];
+                 if (!IsSkill(system)) continue;
++                // A one-way strategic scuttle must only follow the explicit manual request.
++                // Clear any target strategy's preliminary decision before ApplyManual runs.
++                if (system is SilentCoreDevice)
++                {
++                    _controls.ActivateSystem(i, false);
++                    continue;
++                }
+                 if (system is RepairSystem)
+                 { if (_ship.Stats.Armor.Percentage < 0.85f) _controls.ActivateSystem(i); continue; }
+                 if (target == null) continue;
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/Collision/Behaviour/Action/ReturnerWeaponActions.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/Collision/Behaviour/Action/ReturnerWeaponActions.cs
+index c533a716977281a10657ccfc8b650700631eb273..591605a9bec640c19cd1b9d0fc480a24798d77dc 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/Collision/Behaviour/Action/ReturnerWeaponActions.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/Collision/Behaviour/Action/ReturnerWeaponActions.cs
+@@ -168,7 +168,7 @@ namespace Combat.Collision.Behaviour.Action
+ 
+         public static void Apply(IShip ship, IShip source)
+         {
+-            if (ship == null || !ship.IsActive() || AbovePlane(ship))
++            if (ship == null || !ship.IsActive() || ship.Effects == null || ship.Stats?.IsAlive != true || AbovePlane(ship))
+                 return;
+ 
+             foreach (var effect in ship.Effects.All)
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/OrangeDoctrine.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/OrangeDoctrine.cs
+index 7a77652082f24783f5def988fd0070774a4c50d8..1e2cd49eca5f3bd8972b89f1bb81fdc7b63ad7c6 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/OrangeDoctrine.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/OrangeDoctrine.cs
+@@ -16,6 +16,7 @@ namespace Combat.Component.Stats
+     {
+         private readonly int _id;
+         private float _duration, _cooldown, _bank, _dimensional, _window, _left, _amount, _trueShare;
++        private double _settledLoss;
+         private int _hits;
+         private IShip _owner, _attacker;
+         private Vector2 _origin;
+@@ -40,9 +41,13 @@ namespace Combat.Component.Stats
+         {
+             _hits = 0;
+             _bank = _dimensional = _window = 0;
++            _settledLoss = 0d;
+         }
+ 
+         internal void Hit(IShip self, IUnit source, float loss, float trueDamage)
++            => HitSettled(self, source, loss, trueDamage, loss);
++
++        internal void HitSettled(IShip self, IUnit source, float loss, float trueDamage, float settled)
+         {
+             if (_spent || _cooldown > 0 || _left > 0 || loss <= 0 || source == null || self == null ||
+                 !self.Stats.IsAlive || self.State != UnitState.Active || SmallUniverseTransitEffect.IsInTransit(self)) return;
+@@ -78,10 +83,17 @@ namespace Combat.Component.Stats
+             ++_hits;
+             _bank += loss;
+             _dimensional += Math.Min(loss, Math.Max(0, trueDamage));
+-            if (_id == 1060 && _hits < 2) return;
+-
+             bool motion = _id == 1061 || _id == 1063;
+-            if (_bank < max * (motion ? .06f : .10f)) return;
++            if (_id == 1060 || motion)
++            {
++                // The HP store quantizes its normalized value and returns a
++                // rounded delta. Test the settled debits as an exact ratio
++                // instead, with no tolerance that could admit a near miss.
++                _settledLoss += settled;
++                if (_id == 1060 && _hits < 2) return;
++                if (_settledLoss * 100d < (double)max * (motion ? 6 : 10)) return;
++            }
++            else if (_bank < max * .10f) return;
+             float charge = _id == 1061 || _id == 1058 ? .10f : .12f;
+             if (!energy.Exists || !energy.TryGet(charge * energy.MaxValue))
+             {
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/ShipStats.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/ShipStats.cs
+index 14f828e1452aa5de5af1fc81d3cb17be15ace476..fd49b9d9d4fb27dce31cd79a0a36e88cff927843 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/ShipStats.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/ShipStats.cs
+@@ -155,9 +155,12 @@ namespace Combat.Component.Stats
+             {
+                 _orbitLeft?.Hit(hull, source, damageDealt, resolvedImpact.TrueDamage);
+                 _orbitRight?.Hit(hull, source, damageDealt, resolvedImpact.TrueDamage);
+-                _prismPlate?.Hit(hull, source, damageDealt, resolvedImpact.TrueDamage);
+-                _lateralDeflection?.Hit(hull, source, damageDealt, resolvedImpact.TrueDamage);
+-                _stabilityRing?.Hit(hull, source, damageDealt, resolvedImpact.TrueDamage);
++                // This branch requires actual hull loss and a surviving ship: no
++                // lethal clamping. Use the post-shield, post-resistance, post-repair
++                // debit for thresholds only; keep the actual loss for all payouts.
++                _prismPlate?.HitSettled(hull, source, damageDealt, resolvedImpact.TrueDamage, damage);
++                _lateralDeflection?.HitSettled(hull, source, damageDealt, resolvedImpact.TrueDamage, damage);
++                _stabilityRing?.HitSettled(hull, source, damageDealt, resolvedImpact.TrueDamage, damage);
+             }
+             UpdateStatistics(self, source, damageDealt, shieldDamage);
+             if (!IsAlive && self is IShip destroyedShip)
+@@ -196,7 +199,7 @@ namespace Combat.Component.Stats
+             if (armorDamage > 0)
+                 _performance?.OnArmorDamageReceived(armorDamage);
+             if (shieldDamage > 0)
+-                _performance?.OnShieldDamageReceived(armorDamage);
++                _performance?.OnShieldDamageReceived(shieldDamage);
+ 
+             var owner = source.GetOwnerShip();
+             if (owner == null) return;
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceAegisDevice.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceAegisDevice.cs
+index d0e89a28af9e86d04aaa23246d3b2130417c0652..0d4981dc6c7f78aad89f15c75efe72a9ff6326c0 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceAegisDevice.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceAegisDevice.cs
+@@ -144,23 +144,36 @@ namespace Combat.Component.Systems.Devices
+             return (other.Body.WorldPosition() - position).sqrMagnitude <= reach * reach;
+         }
+ 
++        internal bool LightAlive => _primary && !_disposed && Enabled && _ship.IsActive();
++
+         protected override void OnUpdateView(float elapsedTime)
+         {
+             if (!_primary || _disposed) return;
+-            bool visible = ShieldOpen;
++            bool open;
++            double stored;
+             int pulse;
+             Vector2 origin;
+             float reach;
+-            lock (_gate) { pulse = _pulse; origin = _pulseOrigin; reach = _pulseRadius; }
+-            var fire = pulse != _seenPulse;
++            lock (_gate)
++            {
++                open = _charge.Open;
++                stored = _charge.Stored;
++                pulse = _pulse;
++                origin = _pulseOrigin;
++                reach = _pulseRadius;
++            }
++            bool fire = pulse != _seenPulse;
+             _seenPulse = pulse;
+-            if (!visible && !fire && _light == null) return;
++            if (!open && !fire && (_light == null || !_light.Visible)) return;
++            if (!LightAlive) return;
+             if (_light == null)
+             {
+                 _light = new GameObject("Fourspace aegis · light").AddComponent<AegisLight>();
+-                _light.Init(this, _ship, _color);
++                _light.Init(this, _color);
+             }
+-            if (fire) _light.Release(origin, reach);
++            var center = open ? _ship.Body.WorldPosition() : origin;
++            _light.Draw(open, stored, fire, BattlefieldGeometry.NearestEquivalent(_scene.ViewPoint, center),
++                Mathf.Max(.6f, _ship.Body.WorldScale() * .58f), reach, elapsedTime);
+         }
+ 
+         protected override void OnDispose()
+@@ -172,62 +185,211 @@ namespace Combat.Component.Systems.Devices
+         }
+     }
+ 
++    // One non-additive surface per active device. The visual is a read-only
++    // consumer of the actual reservoir and release serial, never a hit detector.
+     internal sealed class AegisLight : MonoBehaviour
+     {
+-        private const int Points = 48;
+-        private readonly LineRenderer[] _rings = new LineRenderer[4];
+-        private readonly Vector3[] _positions = new Vector3[Points];
+-        private FourSpaceAegisDevice _device;
+-        private IShip _ship;
+-        private Color _color;
+-        private Vector2 _center;
+-        private float _reach, _wave = 3f;
+-        internal void Init(FourSpaceAegisDevice device, IShip ship, Color color)
+-        {
+-            _device = device; _ship = ship; _color = color;
+-            for (var j = 0; j < _rings.Length; j++)
++        private const int Capacity = 300;
++        private const float WaveDuration = .52f;
++        private static readonly Color Ink = new Color(.039f,.058f,.149f);
++        private static readonly Color Ice = new Color(.31f,.902f,1f);
++        private static readonly Color Glass = new Color(.92f,.97f,1f);
++        private static readonly Vector2 Sixth = new Vector2(.5f,.8660254f);
++        private readonly List<Vector3> _v = new List<Vector3>(Capacity*4);
++        private readonly List<Color32> _c = new List<Color32>(Capacity*4);
++        private readonly List<int> _t = new List<int>(Capacity*6);
++        private FourSpaceAegisDevice _owner;
++        private MeshRenderer _renderer;
++        private Mesh _mesh;
++        private Color _tint;
++        private bool _quiet, _open;
++        private double _last;
++        private float _wave = 1f, _arrival, _surge, _hold, _radius;
++        internal bool Visible => _renderer != null && _renderer.enabled;
++
++        internal void Init(FourSpaceAegisDevice owner, Color tint)
++        {
++            _owner = owner;
++            _tint = tint;
++            _mesh = new Mesh { name = "4D | Mirror facets" };
++            _mesh.MarkDynamic();
++            gameObject.AddComponent<MeshFilter>().sharedMesh = _mesh;
++            _renderer = gameObject.AddComponent<MeshRenderer>();
++            _renderer.sharedMaterial = CombatVisualMaterials.Line;
++            _renderer.sortingOrder = 43;
++            _renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
++            _renderer.receiveShadows = false;
++            _renderer.enabled = false;
++        }
++
++        internal void Draw(bool open, double stored, bool fire, Vector2 center, float radius, float reach, float dt)
++        {
++            if (!(radius > 0f && radius < 10000f) || !(Mathf.Abs(center.x)<1e7f && Mathf.Abs(center.y)<1e7f))
+             {
+-                var layer = new GameObject("Prismatic sweep").AddComponent<LineRenderer>();
+-                layer.transform.SetParent(transform, false); layer.loop = true;
+-                layer.positionCount = Points; layer.useWorldSpace = true;
+-                layer.sortingOrder = 41 + j; layer.sharedMaterial = j % 2 == 0 ? CombatVisualMaterials.Glow : CombatVisualMaterials.Line;
+-                layer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+-                layer.receiveShadows = false;
+-                _rings[j] = layer;
++                _renderer.enabled = _open = false;
++                _wave = 1f;
++                return;
++            }
++            if (!(dt >= 0f && dt < float.PositiveInfinity)) dt = 0f;
++            if ((open && !_open) || fire)
++                _quiet = PlayerPrefs.GetInt("ReUI.HoloReduceMotion",0)!=0 ||
++                    PlayerPrefs.GetInt("graphicQuality",1)<0 || Application.platform==RuntimePlatform.WebGLPlayer;
++            transform.position = new Vector3(center.x,center.y,0f);
++            if (open)
++            {
++                _wave = 1f;
++                if (!_open) { _arrival = _surge = _hold = 0f; _last = 0d; }
++                // Uncapped charge: hollow/faceted is a binary signal, not a
++                // fictional percent meter. Dense volleys blend to one swell.
++                bool fresh = stored > _last;
++                bool steady = _quiet || (_arrival>=1f && _surge<=0f && _hold<=0f);
++                if (_open && _radius==radius && steady && Visible &&
++                    (_last==stored || (_quiet && _last>0d && stored>0d))) return;
++                _open = true; _last = stored; _radius = radius;
++                if (fresh) _hold = .105f;
++                _surge = Mathf.MoveTowards(_surge, _hold>0f ? 1f : 0f, dt*(_hold>0f ? 8f : 3f));
++                _hold = Mathf.Max(0f, _hold-dt);
++                _arrival = _quiet ? 1f : Mathf.Min(1f,_arrival+dt/.28f);
++                Begin();
++                Mantle(radius,stored>0d,Ease(_arrival),_quiet ? 0f : Ease(_surge));
++                Commit(2f*radius);
++            }
++            else
++            {
++                _open = false;
++                _wave = fire ? 0f : Mathf.Min(1f,_wave+dt/WaveDuration);
++                if (_wave >= 1f || !(reach > 0f && reach < 10000f))
++                {
++                    _renderer.enabled = false;
++                    return;
++                }
++                Begin();
++                // This marks emission, not a guarantee that anything was hit.
++                Release(Mathf.Min(radius,reach),reach,_wave);
++                Commit(reach*1.2f);
+             }
+         }
+-        internal void Release(Vector2 center, float reach) { _center = center; _reach = reach; _wave = 0; }
+-        private void LateUpdate()
++
++        private void Begin() { _v.Clear(); _c.Clear(); _t.Clear(); }
++        private void Commit(float extent)
++        {
++            _renderer.enabled = _v.Count != 0;
++            if (!_renderer.enabled) return;
++            _mesh.Clear(false);
++            _mesh.SetVertices(_v);
++            _mesh.SetColors(_c);
++            _mesh.SetTriangles(_t,0,false);
++            _mesh.bounds = new Bounds(Vector3.zero,new Vector3(2f*extent,2f*extent,4f));
++        }
++
++        private static float Ease(float x) { x=Mathf.Clamp01(x); return x*x*(3f-2f*x); }
++        private static Vector2 Turn(Vector2 a,Vector2 b) => new Vector2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);
++        private static Vector2 Polar(float degrees)
++        {
++            float a=degrees*Mathf.Deg2Rad;
++            return new Vector2(Mathf.Cos(a),Mathf.Sin(a));
++        }
++
++        // a,d are the inner edge; b,c are the outer edge.
++        private void Quad(Vector2 a,Vector2 b,Vector2 c,Vector2 d, Color color,float lo,float hi)
++        {
++            if (Mathf.Max(lo,hi)<.004f || _v.Count>=Capacity*4) return;
++            int k=_v.Count;
++            _v.Add(a); _v.Add(b); _v.Add(c); _v.Add(d);
++            color.a=lo; Color32 x=color;
++            color.a=hi; Color32 y=color;
++            _c.Add(x); _c.Add(y); _c.Add(y); _c.Add(x);
++            _t.Add(k); _t.Add(k+1); _t.Add(k+2);
++            _t.Add(k); _t.Add(k+2); _t.Add(k+3);
++        }
++
++        private void Arc(Vector2 axis,float half,int steps,float inner,float outer,Color color,float lo,float hi)
++        {
++            var u=Turn(axis,Polar(-half));
++            var rotation=Polar(2f*half/steps);
++            for(int i=0;i<steps;++i)
++            {
++                var v=Turn(u,rotation);
++                Quad(u*inner,u*outer,v*outer,v*inner,color,lo,hi);
++                u=v;
++            }
++        }
++
++        private void Mantle(float r,bool charged,float settle,float surge)
+         {
+-            if (_ship == null || !_ship.IsActive() || !_device.Enabled) { Destroy(gameObject); return; }
+-            var open = _device.ShieldOpen;
+-            var p = _ship.Body.WorldPosition();
+-            var radius = Mathf.Max(.6f, _ship.Body.WorldScale() * .58f);
+-            var t = Time.time;
+-            Draw(0, p, radius*1.02f, t*.31f, 12, .16f, .15f, open);
+-            Draw(1, p, radius*1.08f, -t*.22f, 6, .21f, .57f, open);
+-            _wave += Time.deltaTime / .52f;
+-            var running = _wave < 1f;
+-            var prog = Mathf.Clamp01(_wave);
+-            var r = Mathf.Lerp(radius, _reach, 1f - (1f-prog)*(1f-prog));
+-            Draw(2, _center, r, t*.14f, 12, .20f, (1f-prog)*.8f, running);
+-            Draw(3, _center, r*.93f, -t*.19f, 6, .28f, (1f-prog)*.55f, running);
+-            if (!open && !running) Destroy(gameObject);
+-        }
+-        private void Draw(int id, Vector2 p, float radius, float offset, int facets, float width, float alpha, bool visible)
+-        {
+-            var line = _rings[id]; line.enabled = visible;
+-            if (!visible) return;
+-            for (var i = 0; i < Points; i++)
++            float w=Mathf.Min(.075f*r,Mathf.Clamp(.036f*r,.135f,.44f));
++            var axis=Vector2.up;
++            float lift=(1f-settle)*1.22f;
++            float k=.70f+.30f*settle;
++            for (int i=0;i<6;++i)
+             {
+-                var a = i * Mathf.PI * 2f / Points;
+-                var face = Mathf.Cos(a * facets) * .035f + 1f;
+-                _positions[i] = new Vector3(p.x + Mathf.Cos(a+offset)*face*radius, p.y + Mathf.Sin(a+offset)*face*radius, 0f);
++                var side=new Vector2(-axis.y,axis.x);
++                float rail=r+(2.10f+lift+.52f*surge)*w;
++                Color hue=charged ? Ice : _tint;
++                // The inside of the field is transparent, including on small ships.
++                Arc(axis,30f,8,r-.52f*w,r+1.4f*w,Ink,.35f*k,.84f*k);
++                Arc(axis,30f,8,r,r+.69f*w,_tint,.92f*k,.78f*k);
++                Arc(axis,24f,7,r+.69f*w,rail+1.36f*w,hue,(.21f+.14f*surge)*k,0f);
++                Arc(axis,19f,5,rail,rail+.40f*w,hue,.88f*k,.74f*k);
++                if(charged) Arc(axis,12f+4f*surge,4,r+.12f*w,r+.79f*w,Glass,.86f,.76f);
++                var p=axis*(rail+.17f*w);
++                var x=side*(1.68f*w); var y=axis*(1.78f*w);
++                Quad(p-x,p+y,p+x,p-y,Ink,.94f,.94f);
++                Quad(p-x*.87f,p+y*.87f,p+x*.87f,p-y*.87f,hue,.93f*k,.95f*k);
++                Quad(p-x*.58f,p+y*.58f,p+x*.58f,p-y*.58f,charged ? Glass : Ink,.98f,.98f);
++                if (charged)
++                {
++                    var crown=p+axis*(2.38f*w);
++                    Quad(crown+y*.17f,crown-x*.92f,crown+y*.57f,crown+x*.92f,Ice,.47f,.84f);
++                }
++                axis=Turn(axis,Sixth);
+             }
+-            line.SetPositions(_positions); line.widthMultiplier = width;
+-            var c = id % 2 == 0 ? _color : Color.Lerp(_color, new Color(.52f, .93f, 1f), .52f);
+-            c.a = alpha; line.startColor = line.endColor = c;
++        }
++
++        private void Release(float start,float reach,float age)
++        {
++            float fraction=_quiet ? 1f : 1f-Mathf.Pow(1f-Mathf.Clamp01(age/.80f),2f);
++            float r=Mathf.Lerp(start,reach,fraction);
++            float w=Mathf.Min(.072f*r,Mathf.Clamp(.022f*r,.14f,.67f));
++            float fade=(1f-Ease((age-.51f)/.49f))*(_quiet ? .64f : 1f);
++            var axis=Vector2.up;
++            for(int i=0;i<6;++i)
++            {
++                Arc(axis,28f,12,r-3.6f*w,r,Ice,0f,.34f*fade);
++                Arc(axis,28f,12,r-.86f*w,r,_tint,.87f*fade,.70f*fade);
++                Arc(axis,12f,5,r-.68f*w,r,Glass,.92f*fade,.79f*fade);
++                var side=new Vector2(-axis.y,axis.x);
++                float length=_quiet ? 2.6f*w : Mathf.Min(.26f*r,5.2f*w+(1f-fraction)*r*.21f);
++                if (!_quiet)
++                {
++                    // A narrow tail remains behind each facet; it never
++                    // touches the ship centre or extends beyond the release.
++                    var tail=axis*(r-length);
++                    var head=axis*(r-1.38f*w);
++                    Quad(tail-side*.32f*w,head-side*1.18f*w,head+side*1.18f*w,
++                        tail+side*.32f*w,Ice,0f,.47f*fade);
++                }
++                for(int sign=-1;sign<=1;sign+=2)
++                {
++                    var tip=axis*r;
++                    var end=tip-axis*Mathf.Min(length,3.72f*w)+side*(3.10f*w*sign);
++                    Quad(end,tip,tip-axis*(1.38f*w),end-axis*(.52f*w),Ice,.32f*fade,.97f*fade);
++                }
++                axis=Turn(axis,Sixth);
++            }
++        }
++
++        private void LateUpdate()
++        {
++            if (_owner!=null && _owner.LightAlive) return;
++            if (_renderer!=null) _renderer.enabled=false;
++            Destroy(gameObject);
++        }
++
++        private void OnDestroy()
++        {
++            if (_mesh!=null) Destroy(_mesh);
++            _owner=null;
+         }
+     }
+ }
+-
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceClosureDevice.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceClosureDevice.cs
+index 4574853b065a4572a2aec77f63f9b6ad61d5bb0d..a2466c6a227029fd2af6a922881645eb0e098e1b 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceClosureDevice.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceClosureDevice.cs
+@@ -39,7 +39,7 @@ namespace Combat.Component.Systems.Devices
+         internal const float HalfLine = 40f, HalfBand = 22f, HalfCut = 3.5f;
+         internal const float MaxShift = 24f, Refractory = 4f;
+         internal const int PullLimit = 6, HitLimit = 8;
+-        private const float DamageCap = 180000f, PoolCap = 720000f;
++        private const float DamageCap = 280000f, PoolCap = 720000f;
+         private readonly IShip _ship;
+         private readonly IScene _scene;
+         private readonly float _cost, _range, _power;
+@@ -192,7 +192,7 @@ namespace Combat.Component.Systems.Devices
+ 
+         private bool Enemy(IShip t)
+         {
+-            return t != null && !ReferenceEquals(t, _ship) && t.IsActive() && t.Stats.IsAlive &&
++            return t != null && !ReferenceEquals(t, _ship) && t.IsActive() && t.Stats?.IsAlive == true && t.Effects != null &&
+                 t.Type.Side != UnitSide.Neutral && t.Type.Side != UnitSide.Undefined &&
+                 CombatRelations.AreEnemies(_ship.Type, t.Type) && CombatRelations.AreEnemiesForDisplay(_ship.Type, t.Type) &&
+                 !InTransit(t);
+@@ -265,7 +265,7 @@ namespace Combat.Component.Systems.Devices
+             for (int i = 0; i < ships.Count; ++i)
+             {
+                 var o = ships[i];
+-                if (ReferenceEquals(o, moving) || !o.IsActive() || !o.Stats.IsAlive) continue;
++                if (o == null || ReferenceEquals(o, moving) || !o.IsActive() || o.Stats?.IsAlive != true) continue;
+                 var sep = BattlefieldGeometry.Delta(start, o.Body.WorldPosition());
+                 float gap = Radius(moving) + Radius(o) + .55f;
+                 float fraction = Mathf.Clamp01(Vector2.Dot(sep, shift) * invLength);
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/SmallUniverseEntranceDevice.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/SmallUniverseEntranceDevice.cs
+index 4a90c60c3a2634e46e8075b20865377013d291a1..510674120d3f0ebfb9421489eb6f65e873ccdee2 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/SmallUniverseEntranceDevice.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/SmallUniverseEntranceDevice.cs
+@@ -94,6 +94,7 @@ namespace Combat.Component.Systems.Devices
+                 foreach (var target in _scene.Ships.Items)
+                 {
+                     if (target == null || target == _ship || !target.IsActive() ||
++                        target.Stats?.IsAlive != true || target.Effects == null || target.Specification == null ||
+                         Vector2.Distance(center, target.Body.WorldPosition()) > _range ||
+                         SmallUniverseTransitEffect.IsInTransit(target))
+                         continue;
+@@ -145,6 +146,12 @@ namespace Combat.Component.Systems.Devices
+ 
+         private static float GetTransitDuration(IShip ship)
+         {
++            // Scaling belongs to the tool, not the carrier. A captured T4
++            // flagship using this T2 module does not gain T4 exile.
++            int difference = Constructor.CivilizationTier.NativeFactionTier(ship.Specification.Stats?.ShipModel?.Faction?.Id.Value)
++                             - Constructor.CivilizationTier.DeviceTier(965);
++            if (difference >= 2) return 3f;
++            if (difference == 1) return 8f;
+             var info = ship.Specification.Info;
+             if (info.ShipType == ShipType.Starbase || info.SizeClass == SizeClass.Starbase ||
+                 info.SizeClass == SizeClass.TitanP)
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/TimeRiftField.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/TimeRiftField.cs
+index 6dbbdd0e0b2756fd0c5f9ca3edcf8bb1d8b59883..788c3d5868297f0a0d1c553238b806fbb5a17c03 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/TimeRiftField.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/TimeRiftField.cs
+@@ -1,4 +1,5 @@
+ using System.Collections.Generic;
++using System.Runtime.CompilerServices;
+ using Combat.Collision;
+ using Combat.Component.Body;
+ using Combat.Component.Ship;
+@@ -99,9 +100,7 @@ namespace Combat.Component.Systems.Devices
+             if (_collisionAccumulator < CollisionInterval)
+                 return;
+ 
+-            var simulationStep = _collisionAccumulator;
+             _collisionAccumulator = 0f;
+-            UpdateRetriggerCooldowns(simulationStep);
+             ProcessCollisions();
+         }
+ 
+@@ -112,17 +111,17 @@ namespace Combat.Component.Systems.Devices
+                 foreach (var ship in _scene.Ships.Items)
+                 {
+                     if (ship == null || !ship.IsActive() || ship == _owner ||
++                        ship.Stats == null || !ship.Stats.IsAlive || ship.Systems == null ||
+                         !CombatRelations.AreEnemies(_owner.Type, ship.Type) ||
+-                        _retriggerCooldowns.ContainsKey(ship))
++                        SmallUniverseTransitEffect.IsInTransit(ship))
+                         continue;
+ 
+                     var position = ship.Body.WorldPosition();
+                     var collisionWidth = Mathf.Max(1.5f, ship.Body.WorldScale() * 0.45f);
+                     if (RiftDistance(position) > collisionWidth) continue;
+ 
+-                    _retriggerCooldowns[ship] = RetriggerDelay;
++                    if (!TryShear(ship, Time.timeAsDouble, out var shear)) continue;
+                     var destination = FindRiftFreePosition();
+-                    var shear = ship.Stats.Armor.Value * .5f;
+                     if (!FourSpaceAegisDevice.CaptureHullLoss(ship, _owner, shear))
+                         ship.Stats.Armor.Get(shear);
+                     ship.Affect(new Impact { EnergyDamage = 500f }, _owner);
+@@ -188,22 +187,30 @@ namespace Combat.Component.Systems.Devices
+             transform.position = _visualCenter;
+         }
+ 
+-        private void UpdateRetriggerCooldowns(float elapsedTime)
++        // All fields share a short invulnerability window per live hull, not
++        // a per-caster timer. Weak keys do not retain departed units. Scaled game
++        // time stops in pause, and this field only checks on its main-thread pass.
++        private static readonly ConditionalWeakTable<IShip, Contact> LastContact = new();
++        private sealed class Contact { public double Next; }
++        private readonly Dictionary<IShip, int> _crossings = new();
++        private bool TryShear(IShip ship, double now, out float shear)
+         {
+-            _expiredShips.Clear();
+-            _updatedCooldowns.Clear();
+-            foreach (var entry in _retriggerCooldowns)
++            shear = 0f;
++            int tier = Constructor.CivilizationTier.NativeFactionTier(ship.Specification?.Stats?.ShipModel?.Faction?.Id.Value);
++            bool superior = tier > Constructor.CivilizationTier.DeviceTier(966);
++            _crossings.TryGetValue(ship, out int count);
++            if (count >= (superior ? 1 : 3)) return false;
++            if (!LastContact.TryGetValue(ship, out var state))
+             {
+-                var remaining = entry.Value - elapsedTime;
+-                if (entry.Key == null || !entry.Key.IsActive() || remaining <= 0f)
+-                    _expiredShips.Add(entry.Key);
+-                else
+-                    _updatedCooldowns.Add(new CooldownUpdate(entry.Key, remaining));
++                state = new Contact();
++                LastContact.Add(ship, state);
+             }
+-            for (var i = 0; i < _updatedCooldowns.Count; i++)
+-                _retriggerCooldowns[_updatedCooldowns[i].Ship] = _updatedCooldowns[i].Remaining;
+-            for (var i = 0; i < _expiredShips.Count; i++)
+-                _retriggerCooldowns.Remove(_expiredShips[i]);
++            if (now < state.Next) return false;
++            shear = Mathf.Min(superior ? 24000f : 90000f, ship.Stats.Armor.Value * (superior ? .05f : .20f));
++            if (!(shear > 0f)) return false;
++            _crossings[ship] = count + 1;
++            state.Next = now + RetriggerDelay;
++            return true;
+         }
+ 
+         private static void Stop(IBody body)
+@@ -226,23 +233,14 @@ namespace Combat.Component.Systems.Devices
+         private void OnDestroy()
+         {
+             ActiveFields.Remove(this);
++            _crossings.Clear();
+             if (_material) Destroy(_material);
+             if (_mesh) Destroy(_mesh);
+         }
+ 
+-        private readonly struct CooldownUpdate
+-        {
+-            public CooldownUpdate(IShip ship, float remaining) { Ship = ship; Remaining = remaining; }
+-            public IShip Ship { get; }
+-            public float Remaining { get; }
+-        }
+-
+         private static readonly int SpacingId = Shader.PropertyToID("_Spacing");
+         private static readonly int FieldCenterId = Shader.PropertyToID("_FieldCenter");
+         private static readonly List<TimeRiftField> ActiveFields = new();
+-        private readonly Dictionary<IShip, float> _retriggerCooldowns = new();
+-        private readonly List<IShip> _expiredShips = new();
+-        private readonly List<CooldownUpdate> _updatedCooldowns = new();
+         private IScene _scene;
+         private IShip _owner;
+         private Material _material;
+@@ -252,7 +250,7 @@ namespace Combat.Component.Systems.Devices
+         private float _spacing;
+         private float _remaining;
+         private float _collisionAccumulator;
+-        private const float RetriggerDelay = 1.25f;
++        private const float RetriggerDelay = 5f;
+         private const float CollisionInterval = 0.05f;
+     }
+ }
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/OrbitLight.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/OrbitLight.cs
+index c4b62f7933d811ac267e696546c87561a9fbe2e3..6ecad6378c2845cd6eda996f9ee9b29e0b90ba62 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/OrbitLight.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/OrbitLight.cs
+@@ -57,6 +57,11 @@ namespace Combat.Component.Ship.Effects
+             return slot;
+         }
+ 
++        // Both halves of a timed cue use the same budget. Requiring an
++        // ambient token for the result used to erase it in crowded battles.
++        private static bool TimedCue(int id) =>
++            id == 931 || id == 941 || id == 1061 || id == 1063;
++
+         private static OrbitLight Borrow(bool telegraph, bool tracked)
+         {
+             if (!OnViewThread) return null;
+@@ -64,25 +69,38 @@ namespace Combat.Component.Ship.Effects
+             if (_frame != frame) { _frame = frame; _starts = 0; }
+             if (!tracked && !telegraph && _starts >= 4) return null;
+ 
++            OrbitLight choice = null;
++            float best = -1f;
+             for (int i = 0; i < (telegraph ? Capacity : Ambient); ++i)
+             {
+                 var slot = Pool[i];
+-                if (slot != null && slot._running) continue;
+-                if (slot == null) Pool[i] = slot = Allocate();
+-                if (!tracked && !telegraph) ++_starts;
+-                ++slot._generation;
+-                slot._age = 0;
+-                slot._tracking = false;
+-                slot._running = true;
+-                slot.gameObject.SetActive(true);
+-                return slot;
++                if (slot == null || !slot._running)
++                {
++                    choice = slot != null ? slot : (Pool[i] = Allocate());
++                    break;
++                }
++
++                // If every slot is live, only a new warning may retire a
++                // resolved cue. Prefer a faded miss, then the oldest flash.
++                // Never evict a live guide or an unrelated tracked effect.
++                if (!telegraph || !tracked || slot._tracking || !TimedCue(slot._id) ||
++                    (slot._phase != 2 && slot._phase != 3)) continue;
++                float rank = (slot._phase == 3 ? 1f : 0f) + slot._age / slot._length;
++                if (rank > best) { best = rank; choice = slot; }
+             }
+-            return null;
++            if (choice == null) return null;
++            if (!tracked && !telegraph) ++_starts;
++            ++choice._generation;
++            choice._age = 0;
++            choice._tracking = false;
++            choice._running = true;
++            choice.gameObject.SetActive(true);
++            return choice;
+         }
+ 
+         internal static Ticket Show(int id, Vector2 a, Vector2 b, int phase = 2, float length = 0)
+         {
+-            var slot = Borrow(false, false);
++            var slot = Borrow(TimedCue(id) && (phase == 2 || phase == 3), false);
+             if (slot == null) return default;
+             slot._id = id;
+             slot._phase = phase;
+@@ -97,7 +115,7 @@ namespace Combat.Component.Ship.Effects
+         {
+             // Time-sensitive evade/anchor cues have eight slots reserved.
+             // Decorative clock, lens and branch effects use ambient capacity.
+-            bool urgent = id == 931 || id == 941 || id == 1061 || id == 1063;
++            bool urgent = TimedCue(id);
+             var slot = previous.Valid ? previous.Slot : Borrow(urgent, true);
+             if (slot == null) return default;
+             slot._id = id;
+diff --git a/Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/SectionEcho.cs b/Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/SectionEcho.cs
+index 966a82ae2ff24b817a188f17cbe08c2d155c7a2d..7da200a3200e7b1e0fd9e7c42a81741d7e1b78b1 100644
+--- a/Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/SectionEcho.cs
++++ b/Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/SectionEcho.cs
+@@ -65,7 +65,8 @@ namespace Combat.Component.Ship.Effects
+ 
+         private static bool Valid(IShip source, IShip target) => source != null && target != null &&
+             source != target && source.State == UnitState.Active && target.State == UnitState.Active &&
+-            source.Stats.IsAlive && target.Stats.IsAlive && CombatRelations.AreEnemies(source.Type, target.Type) &&
++            source.Stats?.IsAlive == true && target.Stats?.IsAlive == true && target.Effects != null &&
++            CombatRelations.AreEnemies(source.Type, target.Type) &&
+             source.Specification?.Stats?.ShipModel?.Faction?.Id.Value == 27 && ShipStats.IsFourDimensionalUnit(source) &&
+             !target.Features.ImmuneToEffects && !SmallUniverseTransitEffect.IsInTransit(target) &&
+             !SmallUniverseTransitEffect.IsInTransit(source);
+diff --git a/Assets/Modules/Database/Resources/Database/Device/EdgeFirewallCollapse.json b/Assets/Modules/Database/Resources/Database/Device/EdgeFirewallCollapse.json
+index 9a88f333cbc5cb4b30c1d7356437ba272d49ac79..822be6f06c939b275b9e5bfe7ccf54aa35a15a10 100644
+--- a/Assets/Modules/Database/Resources/Database/Device/EdgeFirewallCollapse.json
++++ b/Assets/Modules/Database/Resources/Database/Device/EdgeFirewallCollapse.json
+@@ -1 +1 @@
+-{"ItemType":2,"Id":914,"DeviceClass":24,"EnergyConsumption":8000.0,"Cooldown":90.0,"Lifetime":30.0,"ActivationType":1,"Color":"#4CEBFF","Sound":"flux_05","EffectPrefab":"Lightning","ControlButtonIcon":"edge_firewall_collapse"}
++{"ItemType":2,"Id":914,"DeviceClass":24,"EnergyConsumption":8000.0,"ScaleEnergyWithShipSize":false,"Cooldown":90.0,"Lifetime":30.0,"ActivationType":1,"Color":"#4CEBFF","Sound":"flux_05","EffectPrefab":"Lightning","ControlButtonIcon":"edge_firewall_collapse"}
+diff --git a/Assets/Modules/Database/Resources/Database/Device/FourSpaceClosure.json b/Assets/Modules/Database/Resources/Database/Device/FourSpaceClosure.json
+index 2409502fb4235e99498d7cc8b7c240dad754d2e6..7c8659f3877a1534541467d4df1281ec1b652db5 100644
+--- a/Assets/Modules/Database/Resources/Database/Device/FourSpaceClosure.json
++++ b/Assets/Modules/Database/Resources/Database/Device/FourSpaceClosure.json
+@@ -5,7 +5,7 @@
+   "EnergyConsumption": 28000,
+   "PassiveEnergyConsumption": 12,
+   "ScaleEnergyWithShipSize": false,
+-  "Power": 180000,
++  "Power": 280000,
+   "Size": 22,
+   "Cooldown": 20,
+   "ActivationType": 1,
+diff --git a/Assets/Modules/Database/Resources/Database/Device/TimeRiftGenerator.json b/Assets/Modules/Database/Resources/Database/Device/TimeRiftGenerator.json
+index cb60c03096855fcc5b45dc45bdf2df2dd91e0e1e..58523a81cd2868e3ef1a8e2bf4b06a56707fb99d 100644
+--- a/Assets/Modules/Database/Resources/Database/Device/TimeRiftGenerator.json
++++ b/Assets/Modules/Database/Resources/Database/Device/TimeRiftGenerator.json
+@@ -3,6 +3,7 @@
+   "Id": 913,
+   "DeviceClass": 17,
+   "EnergyConsumption": 25000.0,
++  "ScaleEnergyWithShipSize": false,
+   "PassiveEnergyConsumption": 0.0,
+   "Power": 0.20,
+   "Range": 0.0,
+diff --git a/Assets/Modules/Database/Resources/Database/Ship/Builds/WanNianFengXue.json b/Assets/Modules/Database/Resources/Database/Ship/Builds/WanNianFengXue.json
+index 35af3ebdc89c3d433adc13aceb193a2c0a04e2c4..215e89564628120f36a3d5d12923847b8b3fccfa 100644
+--- a/Assets/Modules/Database/Resources/Database/Ship/Builds/WanNianFengXue.json
++++ b/Assets/Modules/Database/Resources/Database/Ship/Builds/WanNianFengXue.json
+@@ -5,7 +5,7 @@
+   "AvailableForPlayer": true,
+   "AvailableForEnemy": false,
+   "Components": [
+-    { "ComponentId": 955, "X": 11, "Y": 1, "BarrelId": 0 },
++    { "ComponentId": 955, "X": 11, "Y": 1, "BarrelId": 0, "KeyBinding": 5 },
+     { "ComponentId": 303, "X": 10, "Y": 2 },
+     { "ComponentId": 303, "X": 15, "Y": 2 },
+     { "ComponentId": 176, "X": 8, "Y": 4 },
+@@ -15,9 +15,9 @@
+     { "ComponentId": 260, "X": 13, "Y": 7 },
+     { "ComponentId": 260, "X": 14, "Y": 7 },
+     { "ComponentId": 260, "X": 13, "Y": 8 },
+-    { "ComponentId": 305, "X": 12, "Y": 9 },
++    { "ComponentId": 305, "X": 12, "Y": 9, "KeyBinding": 0 },
+     { "ComponentId": 303, "X": 12, "Y": 12 },
+-    { "ComponentId": 79, "X": 12, "Y": 14 },
++    { "ComponentId": 79, "X": 12, "Y": 14, "KeyBinding": 1 },
+     { "ComponentId": 71, "X": 12, "Y": 16 },
+     { "ComponentId": 303, "X": 12, "Y": 19 },
+     { "ComponentId": 304, "X": 12, "Y": 21 },
+diff --git a/Assets/Modules/ShipConstructor/Scripts/Builder/ShipBuilder.cs b/Assets/Modules/ShipConstructor/Scripts/Builder/ShipBuilder.cs
+index df67654538a512b4610ea84bd6ea82d6d01ad7f8..866b079c2b84ae0b5b7237069436a87af6b69b79 100644
+--- a/Assets/Modules/ShipConstructor/Scripts/Builder/ShipBuilder.cs
++++ b/Assets/Modules/ShipConstructor/Scripts/Builder/ShipBuilder.cs
+@@ -132,6 +132,9 @@ namespace Constructor
+                 stats.EnergyRechargeRate);
+             data.ApplyStats(stats);
+ 
++            if (_ship.Id.Value == ThreeBodyContentRules.WanNianFengXueShipId && _satellites.Count == 0)
++                data.SeparateLegacyScuttle(_shipComponents);
++
+ 			return data;
+ 		}
+ 
+@@ -533,7 +536,56 @@ namespace Constructor
+                 _platforms.Add(data);
+             }
+ 
+-            public void AddDevice(DeviceData data)
++            // Old builds stored three unrelated actions on button 0, including the
++        // irreversible core. Correct only that exact active fit on its native hull.
++        // These DeviceData objects are fresh for this battle/preview; never touch
++        // IntegratedComponent, the user's loadout, credits, or the inventory.
++        internal void SeparateLegacyScuttle(List<IntegratedComponent> hull)
++        {
++            if (_devices.Count != 3 || _clonningCenters.Count != 0 || _droneBays.Count != 0 ||
++                _platforms.Any(p => p.Weapons.Any() || p.WeaponsObsolete.Any())) return;
++
++            int signature = 0;
++            foreach (var item in hull)
++            {
++                switch (item.Info.Data.Id.Value)
++                {
++                    case ThreeBodyContentRules.SilentCoreComponentId:
++                        if (item.X != 11 || item.Y != 1 || item.BarrelId != 0 || (signature & 1) != 0) return;
++                        signature |= 1;
++                        break;
++                    case 305:
++                        if (item.X != 12 || item.Y != 9 || (signature & 2) != 0) return;
++                        signature |= 2;
++                        break;
++                    case 79:
++                        if (item.X != 12 || item.Y != 14 || (signature & 4) != 0) return;
++                        signature |= 4;
++                        break;
++                    default:
++                        continue;
++                }
++                if (item.KeyBinding != 0 || item.Rotation != 0 || item.Behaviour != 0) return;
++            }
++            if (signature != 7) return;
++            int core = -1, drive = -1, repair = -1;
++            for (int i = 0; i < _devices.Count; ++i)
++            {
++                var entry = _devices[i];
++                if (entry.KeyBinding != 0) return;
++                switch (entry.ComponentId)
++                {
++                    case ThreeBodyContentRules.SilentCoreComponentId: core = i; break;
++                    case 305: drive = i; break;
++                    case 79: repair = i; break;
++                }
++            }
++            if (core < 0 || drive < 0 || repair < 0) return;
++            _devices[core] = new DeviceData(_devices[core].Device, 5, ThreeBodyContentRules.SilentCoreComponentId);
++            _devices[repair] = new DeviceData(_devices[repair].Device, 1, 79);
++        }
++
++        public void AddDevice(DeviceData data)
+             {
+                 if (data.Device.DeviceClass == DeviceClass.ClonningCenter)
+                     _clonningCenters.Add(data);
+diff --git a/Assets/Modules/ShipConstructor/Scripts/CivilizationTier.cs b/Assets/Modules/ShipConstructor/Scripts/CivilizationTier.cs
+index 1903ce5042dd878fa451fd3e4051d9daf8854af9..f31d0e2db9a0ac1da21a0b486675054775c10c21 100644
+--- a/Assets/Modules/ShipConstructor/Scripts/CivilizationTier.cs
++++ b/Assets/Modules/ShipConstructor/Scripts/CivilizationTier.cs
+@@ -10,7 +10,13 @@ namespace Constructor
+             if (hull == null) return 0;
+             // A disguise, a captured ship or a preset's build allegiance must not change rank.
+             var native = hull.OriginalShip?.Faction ?? hull.Faction;
+-            return native?.Id.Value switch
++            return NativeFactionTier(native?.Id.Value);
++        }
++
++        // Runtime specifications expose the physical DB hull rather than IShipModel.
++        public static int NativeFactionTier(int? faction)
++        {
++            return faction switch
+             {
+                 21 => 1, 22 => 2, 23 or 25 => 3, 24 or 27 => 4,
+                 _ => 0 // other fleets, original content and the unique story reward
+diff --git a/Assets/Modules/ShipConstructor/Scripts/Model/ShipStatsCalculator.cs b/Assets/Modules/ShipConstructor/Scripts/Model/ShipStatsCalculator.cs
+index a1bc8ccff15c525cc694faf3e3499b7e6f14fc13..d60d1befe9f73e01fad8ea201681ee0bdd0f383a 100644
+--- a/Assets/Modules/ShipConstructor/Scripts/Model/ShipStatsCalculator.cs
++++ b/Assets/Modules/ShipConstructor/Scripts/Model/ShipStatsCalculator.cs
+@@ -110,7 +110,18 @@ namespace Constructor.Model
+             }
+         }
+ 
+-		public float EnergyPoints => (ShipSettings.BaseEnergyPoints + EquipmentStats.EnergyPoints) * BaseStats.EnergyMultiplier.Value * Bonuses.EnergyMultiplier.Value;
++		public float EnergyPoints
++        {
++            get
++            {
++                var capacity = (ShipSettings.BaseEnergyPoints + EquipmentStats.EnergyPoints) *
++                    BaseStats.EnergyMultiplier.Value * Bonuses.EnergyMultiplier.Value;
++                // A hull reserve, not an inventory item or an additive bonus. It never
++                // raises an already sufficient custom fit or changes the recharge rate.
++                return _ship != null && _ship.Id.Value == ThreeBodyContentRules.WanNianFengXueShipId
++                    ? Mathf.Max(25f, capacity) : capacity;
++            }
++        }
+         public float ShieldPoints => EquipmentStats.ShieldPoints * BaseStats.ShieldMultiplier.Value * Bonuses.ShieldPointsMultiplier.Value;
+ 
+         public float EnergyRechargeRate => ShipSettings.BaseEnergyRechargeRate - EquipmentStats.EnergyConsumption +
+diff --git a/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentAtlasWindow.cs b/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentAtlasWindow.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee7be31c016e67f0c0cc9ec0e75309a4ad5df0c4
+--- /dev/null
++++ b/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentAtlasWindow.cs
+@@ -0,0 +1,629 @@
++using System;
++using System.Globalization;
++using GameDatabase;
++using GameDatabase.Model;
++using Services.Localization;
++using UnityEngine;
++using UnityEngine.EventSystems;
++using UnityEngine.UI;
++using Part = GameDatabase.DataModel.Component;
++using Satellite = GameDatabase.DataModel.Satellite;
++
++namespace Gui.ComponentList
++{
++    // No dependence on profile state: the catalogue also works before a blueprint is researched.
++    // Definitions in the loaded database must match *both* their ID and authored localization key.
++    internal sealed class AtlasIndex
++    {
++        internal const int Guide = 0, Parts = 1, Special = 2, Bays = 3, All = 4;
++        private readonly IDatabase _db;
++        private readonly ILocalization _words;
++        internal struct Row
++        {
++            internal EquipmentLeaf Page;
++            internal string Title, Code, Subtitle;
++            internal bool Scaled;
++            internal bool Match(string query)
++            {
++                if (string.IsNullOrEmpty(query)) return true;
++                return Has(Title,query) || Has(Code,query) || Has(Page.Title,query) || Has(Page.Group,query) ||
++                    Has(Page.Mount,query) || Has(Page.Mechanism,query) || Has(Page.Stats,query) || Has(Page.Route,query);
++            }
++            private static bool Has(string value,string term) =>
++                !string.IsNullOrEmpty(value) && value.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0;
++        }
++
++        private readonly Row[] _visible;
++        private Row[] _items;
++        internal int Count { get; private set; }
++        internal Row At(int i) => _visible[i];
++
++        internal AtlasIndex(IDatabase database, ILocalization words)
++        {
++            _db = database;
++            _words = words;
++            _visible = new Row[AtlasGuides.Entries.Length + EquipmentCatalog.ArticleKeys.Length];
++        }
++
++        private string LocalTitle(EquipmentLeaf page)
++        {
++            if (_words!=null && !string.IsNullOrEmpty(page.OriginalName) && page.OriginalName[0]=='$')
++            {
++                var label = _words.GetString(page.OriginalName);
++                if (!string.IsNullOrWhiteSpace(label) && label[0]!='$' && label!=page.OriginalName)
++                    return label;
++            }
++            return page.Title;
++        }
++
++        // Materialized once, on the first search or equipment tab. Never instantiate
++        // the player's ships, inventory objects, component icons or sprite textures.
++        private void Populate()
++        {
++            if (_items!=null) return;
++            var keys=EquipmentCatalog.ArticleKeys;
++            _items=new Row[keys.Length];
++            for(int i=0;i<keys.Length;i++)
++            {
++                int key=keys[i];
++                bool scaled=false;
++                string name;
++                if(key<0)
++                {
++                    var p=_db.GetSatellite(new ItemId<Satellite>(-key));
++                    if(p==null || p.Id.Value!=-key) continue;
++                    name=p.Name;
++                }
++                else
++                {
++                    var p=_db.GetComponent(new ItemId<Part>(key));
++                    if(p==null || p.Id.Value!=key) continue;
++                    name=p.Name;
++                    scaled=p.Device!=null && p.Device.Stats.ScaleEnergyWithShipSize;
++                }
++                var leaf=EquipmentCatalog.Lookup(key,name);
++                if(leaf==null) continue;
++                string code=(key<0 ? "S" : "C")+Math.Abs(key).ToString(CultureInfo.InvariantCulture);
++                _items[i]=new Row {Page=leaf, Title=LocalTitle(leaf), Code=code, Scaled=scaled,
++                    Subtitle=code+"   /   "+leaf.Group};
++            }
++        }
++
++        // Reserve an exact C/S reference for a single content family. A guide can
++        // discuss C1090 or S983, but must not take the place of the requested item.
++        private static int Reference(string query)
++        {
++            if(string.IsNullOrEmpty(query) || query.Length<2 || query.Length>7) return 0;
++            bool bay=query[0]=='s' || query[0]=='S';
++            if(!bay && query[0]!='C' && query[0]!='c' && query[0]!='#') return 0;
++            int key=0;
++            for(int i=1;i<query.Length;i++)
++            {
++                int digit=query[i]-'0';
++                if(digit<0 || digit>9) return 0;
++                key=key*10+digit;
++            }
++            // One/two-digit prefixes remain type-ahead, not full ship-part codes.
++            return query.Length>=4 ? (bay ? -key : key) : 0;
++        }
++
++        internal int Select(int tab,string query)
++        {
++            Count=0;
++            int reference=Reference(query), exact=-1;
++            if(tab==Guide || (tab==All && reference==0))
++                foreach(var guide in AtlasGuides.Entries)
++                    if(guide.Match(query)) _visible[Count++]=guide;
++            if(tab==Guide) return Count;
++            Populate();
++            for(int i=0;i<_items.Length;i++)
++            {
++                var item=_items[i];
++                var page=item.Page;
++                if(page==null) continue;
++                int k=page.Key;
++                if(tab==Parts && k<0 || tab==Bays && k>0 || tab==Special && (k<0 || page.MinTier<=0))
++                    continue;
++                if(reference!=0)
++                {
++                    if(k!=reference) continue;
++                    _visible[0]=item;
++                    Count=1;
++                    return Count;
++                }
++                if(!item.Match(query)) continue;
++                if(string.Equals(item.Title,query,StringComparison.OrdinalIgnoreCase) ||
++                   string.Equals(page.Title,query,StringComparison.OrdinalIgnoreCase)) exact=Count;
++                _visible[Count++]=item;
++            }
++            if(exact>0)
++            {
++                var match=_visible[exact];
++                Array.Copy(_visible,0,_visible,1,exact);
++                _visible[0]=match;
++            }
++            return Count;
++        }
++    }
++
++    public static class EquipmentAtlas
++    {
++        private static EquipmentAtlasWindow _active;
++        public static bool IsOpen => _active && _active.isActiveAndEnabled;
++
++        public static void Open(Transform anchor, IDatabase db, Action onClosed,
++            Text sample=null, ILocalization localization=null)
++        {
++            if(IsOpen) return;
++            var parent=anchor ? anchor.GetComponentInParent<Canvas>() : null;
++            var root=parent ? parent.rootCanvas : null;
++            if(!root || !root.isActiveAndEnabled || db==null) { onClosed?.Invoke(); return; }
++            EquipmentBook.DismissActive();
++            var overlay=new GameObject("EquipmentAtlasOverlay",typeof(RectTransform));
++            overlay.transform.SetParent(root.transform,false);
++            overlay.layer=root.gameObject.layer;
++            _active=overlay.AddComponent<EquipmentAtlasWindow>();
++            try { _active.Build(anchor,root,db,sample,localization,onClosed); }
++            catch { Close(); throw; }
++        }
++
++        // Android back and the map's own back button are routed by the map host, once.
++        public static bool Back()
++        {
++            if(!IsOpen) return false;
++            if(!_active.DismissReader()) Close();
++            return true;
++        }
++        public static void Close() { if(_active) _active.End(); }
++        internal static void Released(EquipmentAtlasWindow owner)
++        {
++            if(ReferenceEquals(owner,_active)) _active=null;
++        }
++    }
++
++
++    public sealed class EquipmentAtlasWindow : MonoBehaviour
++    {
++        private static readonly Color Ink=new Color(.024f,.055f,.095f,.995f);
++        private static readonly Color Paper=new Color(.91f,.96f,1f);
++        private static readonly Color CardInk=new Color(.053f,.117f,.174f);
++        private static readonly Color Soft=new Color(.62f,.80f,.89f);
++        private static readonly Color Edge=new Color(.28f,.855f,.955f);
++        private static readonly Color Selected=new Color(.07f,.295f,.36f);
++        private static readonly Color Muted=new Color(.069f,.155f,.215f);
++        private static readonly Color Gold=new Color(1f,.812f,.47f);
++        private static readonly string[] Tabs={"指南","组件","特装","载台","全部"};
++        private const int SlotCount=10;
++        private struct Slot
++        {
++            internal RectTransform Rect;
++            internal Text Title, Note;
++            internal Image Rule;
++        }
++        private readonly Slot[] _rows=new Slot[SlotCount];
++        private readonly Image[] _tabs=new Image[5];
++        private readonly Text[] _tabsText=new Text[5];
++        private Transform _anchor;
++        private RectTransform _overlay,_safe,_panel,_searchBox,_clear,_empty;
++        private Text _title, _count, _summary;
++        private Button _prev,_next;
++        private InputField _search;
++        private Font _font;
++        private Vector2 _display,_pixels;
++        private Rect _area;
++        private GameObject _previous;
++        private EquipmentBook _reader;
++        private AtlasIndex _index;
++        private int _page, _tab, _capacity=8;
++        private string _query="";
++        private Action _onClosed;
++        private bool _ended, _laidOut;
++
++        internal void Build(Transform anchor,Canvas root,IDatabase db,Text sample,ILocalization words,Action closed)
++        {
++            _onClosed=closed;
++            _anchor=anchor;
++            var events=EventSystem.current;
++            _previous=events ? events.currentSelectedGameObject : null;
++            _font=sample ? sample.font : null;
++            if(!_font)
++            {
++                var label=root.GetComponentInChildren<Text>(true);
++                _font=label ? label.font : null;
++            }
++            if(!_font) _font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
++            _index=new AtlasIndex(db,words);
++            _overlay=(RectTransform)transform;
++            Fill(_overlay);
++            gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
++            var canvas=gameObject.AddComponent<Canvas>();
++            canvas.overrideSorting=true;
++            canvas.sortingLayerID=root.sortingLayerID;
++            canvas.sortingOrder=32750;
++            gameObject.AddComponent<GraphicRaycaster>();
++            _reader=gameObject.AddComponent<EquipmentBook>();
++
++            var veil=Box("AtlasBackdrop",_overlay,new Color(.004f,.011f,.024f,.82f),true);
++            Press(veil,End);
++            _safe=Node("AtlasSafe",_overlay);
++            _panel=Box("AtlasPanel",_safe,Ink,true).rectTransform;
++            _panel.anchorMin=_panel.anchorMax=_panel.pivot=new Vector2(.5f,.5f);
++            var line=Box("Line",_panel,Edge,false).rectTransform;
++            line.anchorMin=new Vector2(0,1);line.anchorMax=Vector2.one;
++            line.offsetMin=new Vector2(0,-3);line.offsetMax=Vector2.zero;
++            Place(Box("Pip",_panel,Gold,false).rectTransform,0,0,110,3);
++            _title=Label("AtlasTitle",_panel,"星图百科",32,Paper);
++            _summary=Label("AtlasHint",_panel,"",19,Soft);
++            ActionButton("AtlasClose",_panel,"关闭",End);
++            _searchBox=Box("AtlasSearch",_panel,CardInk,true).rectTransform;
++            var placeholder=Label("Prompt",_searchBox,"搜索名称、编号或效果",22,Soft);
++            Fill(placeholder.rectTransform,14);
++            var edit=Label("Input",_searchBox,"",23,Paper);
++            Fill(edit.rectTransform,14);
++            edit.resizeTextForBestFit=false;
++            edit.horizontalOverflow=HorizontalWrapMode.Wrap;
++            edit.verticalOverflow=VerticalWrapMode.Truncate;
++            _search=_searchBox.gameObject.AddComponent<InputField>();
++            _search.targetGraphic=_searchBox.GetComponent<Image>();
++            _search.lineType=InputField.LineType.SingleLine;
++            _search.textComponent=edit;
++            _search.placeholder=placeholder;
++            _search.characterLimit=42;
++            _search.navigation=new Navigation {mode=Navigation.Mode.None};
++            _search.onValueChanged.AddListener(Filter);
++            _clear=(RectTransform)ActionButton("AtlasClear",_panel,"清空",Clear).transform;
++            for(int i=0;i<Tabs.Length;i++)
++            {
++                int tab=i;
++                var image=Box("AtlasTab"+i,_panel,Muted,true);
++                Press(image,()=>SetTab(tab));
++                _tabs[i]=image;
++                _tabsText[i]=Label("Name",image.rectTransform,Tabs[i],23,Paper,true);
++            }
++            for(int i=0;i<_rows.Length;i++)
++            {
++                int slot=i;
++                var tile=Box("AtlasCard"+i,_panel,CardInk,true);
++                Press(tile,()=>Choose(slot));
++                var rect=tile.rectTransform;
++                var bar=Box("Mark",rect,Edge,false);
++                bar.rectTransform.anchorMin=Vector2.zero;
++                bar.rectTransform.anchorMax=Vector2.up;
++                bar.rectTransform.offsetMin=new Vector2(0,7);
++                bar.rectTransform.offsetMax=new Vector2(4,-7);
++                _rows[i]=new Slot {Rect=rect,Rule=bar,
++                    Title=Label("Name",rect,"",25,Paper), Note=Label("Context",rect,"",18,Soft)};
++                var action=Label("Read",rect,"›",30,Edge,true).rectTransform;
++                action.anchorMin=Vector2.right; action.anchorMax=Vector2.one;
++                action.offsetMin=new Vector2(-38,0);action.offsetMax=new Vector2(-5,0);
++            }
++            _empty=Label("AtlasEmpty",_panel,"没有匹配的条目。试试「全部」或缩短关键词。",24,Soft,true).rectTransform;
++            _prev=ActionButton("AtlasPrev",_panel,"上一页",Prev);
++            _next=ActionButton("AtlasNext",_panel,"下一页",Next);
++            _count=Label("AtlasCount",_panel,"",21,Paper,true);
++            RefreshFilter();
++            Reflow();
++            Canvas.preWillRenderCanvases+=Reflow;
++        }
++
++        private void LateUpdate() { if(!_anchor) End(); }
++        internal bool DismissReader() => _reader && _reader.AtlasPageOpen && EquipmentBook.DismissActive();
++
++        internal void End()
++        {
++            if(_ended) return;
++            if(gameObject.activeInHierarchy) gameObject.SetActive(false);
++            Finish();
++        }
++        private void OnDisable() { Finish(); }
++        private void OnDestroy() { Finish(); }
++        private void Finish()
++        {
++            if(_ended) return;
++            _ended=true;
++            Canvas.preWillRenderCanvases-=Reflow;
++            if(_search) _search.onValueChanged.RemoveListener(Filter);
++            var notify=_onClosed;
++            _onClosed=null;
++            EquipmentAtlas.Released(this);
++            try
++            {
++                DismissReader();
++                var events=EventSystem.current;
++                if(events && !events.alreadySelecting && _previous && _previous.activeInHierarchy)
++                    events.SetSelectedGameObject(_previous);
++                _index=null;
++                Destroy(gameObject);
++            }
++            finally { notify?.Invoke(); }
++        }
++
++        private void Choose(int slot)
++        {
++            int index=_page*_capacity+slot;
++            if(_ended || slot>=_capacity || index>=_index.Count) return;
++            var item=_index.At(index);
++            _reader.ReadFromAtlas(item.Page,_title,item.Title,item.Scaled);
++        }
++        private void Clear()
++        {
++            if(_search.text.Length==0) return;
++            _search.SetTextWithoutNotify("");
++            _query="";
++            RefreshFilter();
++        }
++        private void Filter(string input)
++        {
++            if(_ended) return;
++            string term=(input??"").Trim();
++            if(term==_query) return;
++            if(_query.Length==0 && term.Length>0) _tab=AtlasIndex.All;
++            _query=term;
++            RefreshFilter();
++        }
++        private void SetTab(int value)
++        {
++            if(_ended || _tab==value) return;
++            _tab=value;
++            RefreshFilter();
++        }
++        private void RefreshFilter()
++        {
++            _page=0;
++            _index.Select(_tab,_query);
++            for(int i=0;i<_tabs.Length;i++)
++            {
++                _tabs[i].color=_tab==i ? Selected : Muted;
++                _tabsText[i].color=_tab==i ? Gold : Paper;
++            }
++            _summary.text=_tab==AtlasIndex.Guide ? "从这里开始" : _tab==AtlasIndex.Special ? "含已迁至蓝绿格的特装" :
++                _tab==AtlasIndex.Bays ? "随舰搭载，依舰型选用" : "未获得也可查阅";
++            if(_laidOut) RenderPage();
++        }
++        private void Prev() { if(!_ended && _page>0) { _page--; RenderPage(); } }
++        private void Next()
++        {
++            if(!_ended && (_page+1)*_capacity<_index.Count) { _page++; RenderPage(); }
++        }
++        private void RenderPage()
++        {
++            if(_ended) return;
++            int total=_index.Count;
++            int pages=(total+_capacity-1)/_capacity;
++            int first=_page*_capacity;
++            for(int i=0;i<_rows.Length;i++)
++            {
++                var slot=_rows[i];
++                bool show=i<_capacity && first+i<total;
++                if(slot.Rect.gameObject.activeSelf!=show) slot.Rect.gameObject.SetActive(show);
++                if(!show) continue;
++                var row=_index.At(first+i);
++                slot.Title.text=row.Title;
++                slot.Note.text=row.Subtitle;
++                slot.Rule.color=row.Page.Key==0 ? Gold : Edge;
++            }
++            _empty.gameObject.SetActive(total==0);
++            _prev.interactable=_page>0;
++            _next.interactable=_page+1<pages;
++            _count.text=total==0 ? "0 条" : (1+_page)+" / "+pages+" 页   ·   "+total+" 条";
++        }
++
++        // Re-layout only when the canvas (not merely Screen.width) or safe area changes.
++        // Keep the first visible item in view after a rotation; never materialize offscreen cards.
++        private void Reflow()
++        {
++            if(_ended || !_overlay || !_panel) return;
++            var size=_overlay.rect.size;
++            var pixels=new Vector2(Screen.width,Screen.height);
++            var area=Screen.safeArea;
++            if(size.x<1 || size.y<1 || (_laidOut && _display==size && _pixels==pixels && _area==area)) return;
++            _display=size; _pixels=pixels; _area=area;
++            _laidOut=true;
++            if(pixels.x>0 && pixels.y>0 && area.width>0 && area.height>0)
++            {
++                _safe.anchorMin=new Vector2(area.xMin/pixels.x,area.yMin/pixels.y);
++                _safe.anchorMax=new Vector2(area.xMax/pixels.x,area.yMax/pixels.y);
++                _safe.offsetMin=_safe.offsetMax=Vector2.zero;
++            }
++            else Fill(_safe);
++            float width=Mathf.Max(1,_safe.rect.width),height=Mathf.Max(1,_safe.rect.height);
++            float factor=Mathf.Min(Mathf.Min(width/625f,height/576f),Mathf.Max(1,Mathf.Min(width/1110f,height/798f)));
++            float w=Mathf.Min(1140,width*.957f/factor),h=Mathf.Min(998,height*.954f/factor);
++            _panel.sizeDelta=new Vector2(w,h);
++            _panel.localScale=new Vector3(factor,factor,1);
++            Place(_title.rectTransform,21,7,149,62);
++            Place(_summary.rectTransform,173,8,w-305,61);
++            Place((RectTransform)_panel.Find("AtlasClose"),w-118,10,100,54);
++            Place(_searchBox,18,73,w-131,51);
++            Place(_clear,w-105,73,87,51);
++            float step=(w-36+7)/_tabs.Length;
++            for(int i=0;i<_tabs.Length;i++) Place(_tabs[i].rectTransform,18+i*step,133,step-7,49);
++            int first=_page*_capacity;
++            const float gap=9;
++            int cols=w>=770 ? 2 : 1;
++            float body=h-268;
++            int rows=Mathf.Clamp(Mathf.FloorToInt((body+gap)/78f),3,SlotCount/cols);
++            _capacity=rows*cols;
++            _page=first/_capacity;
++            float tileW=(w-36+gap)/cols-gap, tileH=(body+gap)/rows-gap;
++            for(int i=0;i<_capacity;i++)
++            {
++                var slot=_rows[i];
++                Place(slot.Rect,18+(i%cols)*(tileW+gap),194+(i/cols)*(tileH+gap),tileW,tileH);
++                Place(slot.Title.rectTransform,18,2,tileW-51,tileH*.56f);
++                Place(slot.Note.rectTransform,18,tileH*.54f,tileW-51,tileH*.42f);
++            }
++            Place(_empty,23,194,w-46,body);
++            Place((RectTransform)_prev.transform,18,h-63,128,52);
++            Place(_count.rectTransform,153,h-63,w-306,52);
++            Place((RectTransform)_next.transform,w-146,h-63,128,52);
++            RenderPage();
++        }
++
++        private static RectTransform Node(string name,Transform parent)
++        {
++            var node=(RectTransform)new GameObject(name,typeof(RectTransform)).transform;
++            node.SetParent(parent,false);
++            node.gameObject.layer=parent.gameObject.layer;
++            Fill(node);
++            return node;
++        }
++
++        private static void Place(RectTransform node,float x,float y,float width,float height)
++        {
++            node.anchorMin=node.anchorMax=node.pivot=Vector2.up;
++            node.anchoredPosition=new Vector2(x,-y);
++            node.sizeDelta=new Vector2(width,height);
++        }
++
++        private static void Fill(RectTransform node,float padding=0)
++        {
++            node.anchorMin=Vector2.zero;node.anchorMax=Vector2.one;
++            node.offsetMin=new Vector2(padding,0);
++            node.offsetMax=new Vector2(-padding,0);
++        }
++
++        private static Image Box(string name,Transform parent,Color color,bool hit)
++        {
++            var image=Node(name,parent).gameObject.AddComponent<Image>();
++            image.raycastTarget=hit;
++            image.color=color;
++            return image;
++        }
++
++        private Text Label(string name,Transform parent,string text,int size,Color color,bool center=false)
++        {
++            var label=Node(name,parent).gameObject.AddComponent<Text>();
++            label.raycastTarget=false;
++            label.font=_font;
++            label.supportRichText=false;
++            label.alignment=center ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
++            label.fontSize=size; label.color=color;
++            label.resizeTextForBestFit=true;
++            label.resizeTextMinSize=Mathf.Min(16,size);
++            label.resizeTextMaxSize=size;
++            label.horizontalOverflow=HorizontalWrapMode.Wrap;
++            label.verticalOverflow=VerticalWrapMode.Truncate;
++            label.text=text;
++            return label;
++        }
++
++        private static Button Press(Image bg,UnityEngine.Events.UnityAction click)
++        {
++            var button=bg.gameObject.AddComponent<Button>();
++            button.targetGraphic=bg;
++            button.navigation=new Navigation {mode=Navigation.Mode.None};
++            button.onClick.AddListener(click);
++            return button;
++        }
++        private Button ActionButton(string name,Transform parent,string caption,UnityEngine.Events.UnityAction click)
++        {
++            var bg=Box(name,parent,Muted,true);
++            Label("Caption",bg.rectTransform,caption,22,Paper,true);
++            return Press(bg,click);
++        }
++    }
++
++    // Each walkthrough describes the shipped entry point. Equipment effects and obtaining
++    // conditions are read from the original equipment pages, not a second inventory list.
++    internal static class AtlasGuides
++    {
++        private static AtlasIndex.Row Topic(string code,string section,string title,string start,string controls,string effect,string caution)
++        {
++            var leaf=new EquipmentLeaf(0,"",title,section,controls,start,effect,caution,0,0);
++            return new AtlasIndex.Row {Page=leaf,Title=title,Code=code,Subtitle=code+"   /   "+section};
++        }
++        internal static readonly AtlasIndex.Row[] Entries={
++            // CombatMinimap.GetRadarRange / SkillTree.CreateThreeBodyTree / ThreeBodyResearchPanel.Inspect
++            Topic("01","战斗  ·  探测","雷达与目标锁定",
++                "进入手操战斗，右侧自带雷达，不装组件也能用。要扩大范围，打开技能页的「三体1 · 专属」，点上方「先进雷达」即可解锁。",
++                "点雷达上的标记，或点「锁定最近」。目标卡显示距离、装甲和护盾；点「切换目标」轮换，右下角箭头可放大或缩小雷达。",
++                "基础范围 300。近程雷达阵列、远程雷达阵列、深空相控阵雷达分别加 100、800、2000，装进绿格即生效。所有增量先相加，先进雷达再将总范围提高 20%。只装一件近程雷达时，解锁后范围为 480。",
++                "显示「雷达干扰」时会失去锁定。扩大雷达面板不等于扩大探测距离，发现目标也不代表武器或技能已经够得着。"),
++            // CombatMinimap / CombatMinimapRts / Ship.EffectiveVelocityLimit
++            Topic("02","战斗  ·  航速","引擎节流与限速",
++                "在手操战斗的雷达旁勾选「引擎节流」。无需另装零件，也不用先点先进雷达。",
++                "拖动「限速」滑条设定上限；要恢复原速，取消勾选。开关与数值会保留。",
++                "滑条范围 20 到 120，初始值 40。常规飞行仍受引擎本身的最高速度限制：引擎只能跑 35，拉到 80 也不会加速到 80。",
++                "这是限速器，不是加速器。即时战略模式隐藏这组手操控件。"),
++            // CivilizationTier / CivilizationPlatform / EquipmentCatalog.Requirement
++            Topic("03","改船  ·  平台","橙格、载台与母舰阶级",
++                "先查「载台」，按母舰舰型选实验平台；再查「特装」，确认装置的格形和最低阶级。研究并制造后，到改船页装入母舰。",
++                "把实验平台装在母舰的僚机位，再把匹配的装置放入平台橙格。需要手动触发的装置另选按键，进战斗后切到该舰操作。",
++                "一阶地球：2×2。二阶三体：2×3。三阶歌者和边缘世界：3×3。四阶归零者和四维：4×4。按母舰原始文明判定；同阶能互换，高阶能用低阶，但仍要满足舰型、格形与限装数量。",
++                "分光片等已转为蓝绿格的特装直接装在舰体上，仍保留最低阶级。普通蓝绿格组件不靠格子颜色判定文明阶级。"),
++            // EquipmentBook / ShipControlsPanel / ability data
++            Topic("04","改船  ·  查阅","怎样查组件和分配按键",
++                "「组件」列出模组组件，「特装」是其中有阶级要求的一组，「载台」单列实验平台。无需拥有图纸或实物。",
++                "开始输入时会跨分类搜索。可搜「四维」「冷却」等词，或输入 C1090 查组件、S983 查载台。再点上方分类可缩小范围。点条目查看详情，返回时保留原页。",
++                "在组件详情中查看如何生效、装配条件、基础数值与获取方法。需要按键的装置在改船时编组；分到同一组的主动系统可能一起启动。",
++                "目录只供查阅，不会解锁或发放物品。测试、剧情和随舰专用件不代表能常规制造。显示「× 母舰格数」时，进入具体舰船的装配详情再看本舰用量。"),
++            // FourSpaceAegisDevice / DimensionalAscensionDevice / combat collisions
++            Topic("05","四维  ·  防护","四维状态与镜棱护盾",
++                "四维文明舰体常驻高维，不需要开盾。其他合规舰船可用歌者的「维度跃升装置」短暂进入高维。另有「镜棱护盾」，须装在绿格、分配按键。",
++                "手操时点一次开启镜棱，再点一次关闭。关闭时将储存的伤害分给附近敌舰，按本舰攻击结算。普通状态返能量伤害，高维状态返维度伤害。",
++                "未开盾时，常规来袭弹体和光束会穿过高维舰，维度伤害仍会命中；高维舰的输出按维度伤害结算，高维状态也免疫潮汐拉伸。镜棱开启时，优先吸收来袭伤害。",
++                "返击按舰体表面之间的距离计算，间距大于 40 的目标不分摊。关盾后有独立的 1.3 秒冷却，空放也计；同舰只会有第一面镜棱生效。"),
++            // FourSpaceClosureDevice; #580 / #1090
++            Topic("06","四维  ·  主动","超胞闭合：怎样命中",
++                "在四维科研中沿科技树研究到「四维空间·泰坦实验平台 4×4」，再研究「超胞闭合」。在工坊制造，装到四阶舰的 4×4 橙格平台，分配独立按键。",
++                "手操并锁定距离 108 以内的敌舰后施放。两条边线固定在施放时的位置，不会继续追着敌舰走。尽量让敌舰横穿中线。",
++                "1.25 秒后将至多 6 艘符合条件的轻舰折向中线；1.55 秒时斩击中线。重舰、星堡不被拖动，留在斩击区仍会受伤。至多 8 个目标均分 72 万维度伤害，每艘上限 28 万。",
++                "这是范围斩击，不是锁定后必中的单体攻击。目标可离开截面。施放耗能 28000，冷却 20 秒。完整范围和折入条件见 C1090。"),
++            // SingerSpatialRingDevice; #581 / #1091
++            Topic("07","歌者  ·  主动","空间环：从外向内开火",
++                "歌者科研先研究「歌者·旗舰实验平台 3×3」，再研究「空间环」。在工坊制造后装入合规 3×3 橙格，单独编组。",
++                "手操本舰，锁定距离 108 以内的敌舰，点按施放后继续开火。冰蓝色外圈表示剩余时间，亮起的短箭标明新一轮发射方位。",
++                "环最多维持 12 秒。本舰主动火力从环上射向目标中心；不增加弹数，也不额外扣每发能量。施放耗能 18000，立即开始 45 秒冷却。",
++                "失锁、换目标、超出范围、目标被摧毁或任一方离场会提前结束。自动拦截、友舰、僚机、反伤和独立连锁不借环发射。"),
++            // SkillTree / ThreeBodyResearch / ThreeBodyResearchPanel
++            Topic("08","成长  ·  技能","专属技能与三条试验",
++                "技能页切到「三体1 · 专属」。上面四项点击即解锁；下面的试验需先取得对应基础技能和科研图纸。",
++                "智子观测先开「先进雷达」，曲率航行先开「超空间引擎」，水滴材料先开「协同作战」。点基础项查看缺少的图纸，满足后按「启用试验」，再选该支专精。",
++                "同一条分支一次只保留一种专精。选择另一项后按「切换专精」；也可「退回基础」或「停用该支」。切换和停用不消耗技能点。",
++                "上面四项技能由本机各存档共用，下面的试验随存档保存。图纸条件不再满足时，对应效果暂停。"),
++            // MotherShip / ShipSquad / CombatModelBuilder / CombatManager
++            Topic("09","成长  ·  舰队","远航、协同作战与泰坦",
++                "在技能页「三体1 · 专属」上方，按需点击「超空间引擎」「协同作战」或「巨舰大炮」。",
++                "超空间引擎在星图航行时生效。解锁协同作战后，用自己的玩家舰队进入非即时战略战斗。要搭载泰坦，到舰队编成中检查前两个旗舰槽。",
++                "超空间引擎解除通常的航程限制，基础燃料按距离的 5% 向下取整，最低 1。协同作战让其他随行舰以友军身份参战，当前舰被击毁时可接管剩余的大型舰船。巨舰大炮允许前两个旗舰槽搭载泰坦。",
++                "泰坦槽是编队许可，不是赠送舰船。曲率航行试验还可能改变最终油耗。"),
++            // MainlineStoryRuntime / Research.BeginFourSpaceSurvey and OnSurveySecured
++            Topic("10","成长  ·  测绘","四维科研点从哪里来",
++                "推进「主线航程」，完成四维接触，开启测绘档案并一次获得 30 点四维科研点。",
++                "从当前星系正常飞往未知或有敌军的星系，抵达后将当地变为空置或非敌对状态。每个符合条件的新星系只记一次。",
++                "每处加 2 点。第 3、6、10 处分别额外加 10、15、20 点。连同初始 30 点，累计分别是 46、67、95 点，未扣除你已花掉的点数。",
++                "反复进出已记过的星系不会再加点。解锁并拥有四维图纸后，可在其他文明的工坊查看代制项目，仍需满足工坊条件。"),
++            // MainlineAssignments / MainlineStoryPanel
++            Topic("11","剧情  ·  交接","航程委托与测绘舰",
++                "在星图打开「剧情线」中的「主线航程」。推进至阵营选择后的交接阶段，再点「航程委托」。委托随主线进度开放。",
++                "歌者线的「静默打捞」前往第一座信标取记录匣；边缘线的「晚到的名单」去绕行站接人。接下委托后按面板指示返港交接。",
++                "两条路线分别领取静滞光束或无人机母巢。另在「两地一星」记录第一站脉冲、到第二站对时，完成四维接触后回交接港，可接收测绘装的「多胞体·回声」。",
++                "测绘舰是基础配置，不带整套高阶装备。已交接的奖励不会因重开面板重复领取。"),
++            // GameMenu / CaptainRosterView / CaptainDuty / CaptainService
++            Topic("12","舰队  ·  任命","舰长与当值能力",
++                "在星图打开舰长图标，滑动查看名册。点「任命」后检查当值姓名，下一场战斗生效。",
++                "一三七九号监听员适合需要脱离锁定的舰船。歌者适合能长时间对准同一艘敌舰的舰船。两人的技能自动触发。",
++                "监听员：护盾降到 25% 或以下时隐匿 3 秒；无盾舰按装甲 50% 判定。冷却 20 秒，每战最多 2 次。\n歌者：连续锁定同一敌舰 2 秒，缺能时每秒回复最大能量的 10%，持续 4 秒；换目标或失锁会停止，冷却 12 秒。",
++                "这两位只在单人手操时生效，自动驾驶、即时战略和联机不触发。护航舰和无人机不继承当值能力。"),
++            // FactionPanelViewModel / FactionDiplomacy / StarMapState
++            Topic("13","星图  ·  外交","关系、委托与宣战",
++                "在文明面板查看关系。到仍由该文明控制、支持委托的母星，在没有同站未结任务时可以接任务。",
++                "按任务说明完成交接。会改善关系的任务按实际奖励结算。对舰队或空间站选择进攻后，正式开战才记关系变化。",
++                "主动进攻舰队扣 10 点，进攻空间站按宣战处理，关系变为 −100。普通关系范围 −100 到 100，高于 25 为友好，低于 −25 为敌对，其余为中立。",
++                "关系变化会影响同一文明的其他未占领区域。只查看进攻界面不会扣分。"),
++            // WanNianFengXue / ShipBuilder / SilentCoreDevice / WarpDrive
++            Topic("14","战斗  ·  编组","万年风雪号的三个按键",
++                "进入改船页，确认曲速引擎、维修系统和沉默核心分属三组。标准配置已分开；自己改过的编组请在出战前核对。",
++                "脱离险境时按住曲速引擎，松手停下；维修用它自己的按键。沉默核心是单独的手动自毁技能，按下后松手也不会取消。",
++                "万年风雪号的舰体应急储能下限为 25，不额外占格。原配曲速启动要求至少 11.3 能量；持续 0.45 秒可留下黑域航迹。",
++                "沉默核心会干扰敌我雷达。3 秒后本舰爆炸，即使只是短按也一样。只有确认愿意失去这艘战舰时才使用。"),
++            // SettingsCombat.CreateBattleDebriefSwitch / BattleCommandHud
++            Topic("15","设置  ·  结算","战后结算窗口",
++                "进入设置里的战斗选项，找到「战后显示结算窗口」。",
++                "打开后在战斗结束时查看结算窗；不想每次停下来查看，可以关闭。需要时再打开。",
++                "这个选项只控制战后的显示步骤，不改变舰船的装配与主动技能。",
++                "战斗中的武器或装置数值，请到「组件」搜索名称或编号，不需要等到结算。")
++        };
++    }
++}
+\ No newline at end of file
+diff --git a/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentAtlasWindow.cs.meta b/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentAtlasWindow.cs.meta
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e6502b9b97e1e08ec540903986114139c001f18
+--- /dev/null
++++ b/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentAtlasWindow.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: baab5672136e449f87b226fd91a3e2bc
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentBook.cs b/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentBook.cs
+index 5fa34334565d425d0453f5fd3aa03a26173121b9..0a17e0ac1fe56a034252194b77177f17a46d8cf3 100644
+--- a/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentBook.cs
++++ b/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentBook.cs
+@@ -25,6 +25,20 @@ namespace Gui.ComponentList
+         private int _cells;
+         private bool _shipScaled;
+         private bool _binding;
++        private string _atlasTitle;
++        // No inventory or fabricated hull is needed when opening a catalogue article.
++        // A dedicated instance belongs to the atlas overlay, never to a pooled inventory icon.
++        internal bool AtlasPageOpen => _active == this && _dimmer != null;
++        internal void ReadFromAtlas(EquipmentLeaf leaf, Text sample, string displayTitle, bool shipScaled)
++        {
++            if (leaf == null || sample == null || _dimmer) return;
++            _sample = sample;
++            _data = leaf;
++            _atlasTitle = displayTitle ?? leaf.Title;
++            _cells = _shipTier = 0;
++            _shipScaled = shipScaled;
++            Open();
++        }
+         private RectTransform _safe, _guide, _content, _rail, _thumb;
+         private ScrollRect _reader;
+         private Vector2 _displaySize, _pixelSize;
+@@ -229,14 +243,14 @@ namespace Gui.ComponentList
+             Paint(panel,Ink,true);
+             Rect("Rule",panel,Edge,0,0,width,4);
+             Rect("Tab",panel,Gold,0,0,106,4);
+-            Label("Heading",panel,"舰装百科    /    "+_data.Group,22,Accent,24,13,width-156,31);
+-            var title = Label("Title",panel,_data.Title,36,Paper,22,45,width-150,59);
++            Label("Heading",panel,(_atlasTitle==null ? "舰装百科    /    " : "星图百科    /    ")+_data.Group,22,Accent,24,13,width-156,31);
++            var title = Label("Title",panel,_atlasTitle ?? _data.Title,36,Paper,22,45,width-150,59);
+             title.resizeTextForBestFit=true; title.resizeTextMinSize=23; title.resizeTextMaxSize=36;
+             title.alignment=TextAnchor.MiddleLeft;
+             var close = Node("Close",panel);
+             Size(close,width-116,20,96,69);
+             PaintButton(close,Tint,Close);
+-            Label("CloseLabel",close,"关闭",26,Paper,0,0,96,69).alignment=TextAnchor.MiddleCenter;
++            Label("CloseLabel",close,_atlasTitle==null ? "关闭" : "返回",26,Paper,0,0,96,69).alignment=TextAnchor.MiddleCenter;
+             Rect("Divider",panel,Tint,20,108,width-40,2);
+ 
+             var scroll = Node("Scroll",panel);
+@@ -252,14 +266,15 @@ namespace Gui.ComponentList
+             content.sizeDelta = Vector2.zero;
+             content.anchoredPosition = Vector2.zero;
+             float x = width-24, y = 4;
+-            int min = _data.MinTier;
+-            var required = _data.Requirement(_shipTier);
++            bool guide = _data.Key==0;
++            int min = guide ? 0 : _data.MinTier;
++            var required = guide ? null : _data.Requirement(_shipTier);
+             var body = _data.DisplayMechanism(_shipScaled, _cells);
+             var mount = string.IsNullOrEmpty(required) ? _data.Mount : required + "\n" + _data.Mount;
+-            Section(content,"如何生效",body,Accent,x,ref y);
+-            Section(content,"装配条件",mount,min>_shipTier && _shipTier>0 ? Gold : Accent,x,ref y);
+-            Section(content,"基础数值",_data.Stats,Accent,x,ref y);
+-            Section(content,"如何获得",_data.Route,Gold,x,ref y);
++            Section(content,guide ? "如何启用" : "如何生效",body,Accent,x,ref y);
++            Section(content,guide ? "怎么操作" : "装配条件",mount,min>_shipTier && _shipTier>0 ? Gold : Accent,x,ref y);
++            Section(content,guide ? "实际效果" : "基础数值",_data.Stats,Accent,x,ref y);
++            Section(content,guide ? "留意这点" : "如何获得",_data.Route,Gold,x,ref y);
+             content.sizeDelta = new Vector2(0,y+9);
+             var drag = scroll.gameObject.AddComponent<ScrollRect>();
+             drag.horizontal=false; drag.vertical=true; drag.viewport=view; drag.content=content;
+diff --git a/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentCatalog.cs b/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentCatalog.cs
+index 0fe8fc4ad37d300b4ca9cda1d938228d6941308b..36042a7f3719c6f87a0c9bbd20c9b5591a5b2b1d 100644
+--- a/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentCatalog.cs
++++ b/Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentCatalog.cs
+@@ -66,6 +66,22 @@ namespace Gui.ComponentList
+             return string.Equals(data.OriginalName,original,StringComparison.Ordinal) ? data : null;
+         }
+ 
++        // Generated only from the cases below. Negative identifiers denote satellite platforms.
++        internal static readonly int[] ArticleKeys = {
++            295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,
++            310,311,312,313,314,901,902,911,912,913,920,930,931,932,933,
++            934,935,936,937,939,940,941,942,943,944,945,946,947,948,949,
++            950,951,952,953,954,955,956,957,958,959,960,961,962,963,964,
++            965,966,967,968,969,970,971,972,973,974,975,976,977,978,979,
++            980,981,982,983,984,985,986,987,988,989,990,991,992,993,994,
++            995,996,997,998,999,1000,1001,1002,1020,1021,1022,1023,1024,1025,1026,
++            1027,1028,1029,1040,1041,1042,1043,1044,1045,1047,1048,1049,1051,1052,1053,
++            1055,1056,1057,1058,1060,1061,1063,1070,1071,1072,1073,1074,1075,1076,1077,
++            1078,1080,1081,1090,1091,9000,-950,-951,-952,-953,-954,-955,-957,-961,-962,
++            -963,-964,-966,-967,-968,-969,-971,-972,-973,-975,-976,-977,-978,-980,-981,
++            -983,
++        };
++
+         private static EquipmentLeaf Read(int key)
+         {
+             switch(key)
+@@ -80,21 +96,21 @@ namespace Gui.ComponentList
+                 case 302: return new EquipmentLeaf(302, "$NanobladeArmor", "飞刃纳米装甲", "被动组件  ·  地球", "蓝格 · 舰体外层    标准 2×2（4格）", "增加最大装甲。防护评级随本件装甲一同加入舰体。", "装甲上限 +240\n动能抗性 +80\n能量抗性 +80\n热能抗性 +80\n腐蚀抗性 +120\n重量 140\n抗性与吸收是评级，并非直接减伤百分比。", "地球科研。本项 2 点。工坊基础等级 2，以技能修正后的要求为准。", 0f, 0f);
+                 case 303: return new EquipmentLeaf(303, "$StarshipEarthFusionReactor", "聚变反应炉", "被动组件  ·  地球", "绿格 · 舰体内部    标准 2×2（4格）", "提供持续回能。", "回能 +64 / 秒\n重量 88", "地球科研：先解锁「飞刃纳米装甲」。本项 2 点。工坊基础等级 4，以技能修正后的要求为准。", 0f, 0f);
+                 case 304: return new EquipmentLeaf(304, "$ReactionlessEngine", "无工质引擎", "被动组件  ·  地球", "引擎格    标准 2×3（6格）", "增加推进功率和转向能力。实际航速与转弯速度还受母舰重量影响。", "常耗能量 18 / 秒\n引擎功率 +180\n转向 +180\n重量 144", "地球科研：先解锁「聚变反应炉」。本项 3 点。工坊基础等级 7，以技能修正后的要求为准。", 0f, 0f);
+-                case 305: return new EquipmentLeaf(305, "$StarshipEarthWarpDrive", "曲速引擎", "主动持续  ·  地球", "绿格 · 舰体内部    标准 3×3（9格）", "按住沿舰艏进入曲速，航速 1200，持续消耗 {用能} 能量 / 秒。维持满 0.45 秒会在身后留下黑域航迹。松开后停下，冷却 2 秒。", "常耗能量 18 / 秒\n重量 180", "地球科研：先解锁「无工质引擎」。本项 4 点。工坊基础等级 11，以技能修正后的要求为准。", 2f, 0f);
++                case 305: return new EquipmentLeaf(305, "$StarshipEarthWarpDrive", "曲速引擎", "主动持续  ·  地球", "绿格 · 舰体内部    标准 3×3（9格）", "按住沿舰艏进入曲速，航速 1200。启动时至少有 1 秒用量，运行中按实际时间消耗，每秒 {用能} 能量。维持满 0.45 秒会在身后留下黑域航迹。松开后停下，冷却 2 秒。", "常耗能量 18 / 秒\n重量 180", "地球科研：先解锁「无工质引擎」。本项 4 点。工坊基础等级 11，以技能修正后的要求为准。", 2f, 0f);
+                 case 306: return new EquipmentLeaf(306, "$SuperconductingBattery", "超导电池", "被动组件  ·  地球", "通用格    标准 1×3（3格）", "增加母舰的储能上限，不会单独提高每秒回能。", "储能上限 +150\n重量 54", "地球科研：先解锁「聚变反应炉」。本项 2 点。工坊基础等级 6，以技能修正后的要求为准。", 0f, 0f);
+                 case 307: return new EquipmentLeaf(307, "大型电磁炮", "大型电磁炮", "主动武器  ·  地球", "红格 · 武器位 C    标准 3×3（9格）", "基础 240 动能伤害。\n附带击退，冲量系数 0.12。\n射程 250，弹速 210。\n每秒 1.8 发，每发消耗 18 能量。", "重量 378", "地球科研：先解锁「电磁炮」。本项 4 点。工坊基础等级 6，以技能修正后的要求为准。", 0f, 0f);
+                 case 308: return new EquipmentLeaf(308, "聚能激光", "聚能激光", "脉冲光束  ·  地球", "红格 · 武器位 L    标准 1×3（3格）", "基础 135 能量伤害 / 秒。每束持续 0.18 秒，完整照射约造成 24.3 点伤害。\n射程 185。\n每秒 6 发，每发消耗 8 能量。", "重量 42", "地球科研。本项 4 点。工坊基础等级 4，以技能修正后的要求为准。", 0f, 0f);
+                 case 309: return new EquipmentLeaf(309, "反物质引擎", "反物质引擎", "被动组件  ·  地球", "引擎格    标准 1×2（2格）", "增加推进功率和转向能力。实际航速与转弯速度还受母舰重量影响。", "常耗能量 4 / 秒\n引擎功率 +200\n转向 +200\n重量 90", "地球科研：先解锁「曲速引擎」。本项 5 点。工坊基础等级 11，以技能修正后的要求为准。", 0f, 0f);
+                 case 310: return new EquipmentLeaf(310, "$StarshipEarthInterceptorLaser", "小型拦截激光", "自动近防  ·  地球", "红格 · 武器位 L    标准 1×1（1格）", "全向自动拦截来袭导弹、宏电子，射程50，热能伤害10/秒；单次照射最多0.36秒。\n启动0.2，维持2/秒，停束冷却1秒。", "自动瞄准角 360°\n炮塔转速 360° / 秒\n重量 1", "地球科研：先解锁「聚能激光」。本项 3 点。工坊基础等级 4，以技能修正后的要求为准。", 0f, 0f);
+-                case 311: return new EquipmentLeaf(311, "$SingerDimensionLift", "维度跃升装置", "主动持续  ·  歌者", "橙格 · 实验平台    标准 3×3（9格）  ·  单舰限装 1 件\n先在母舰装上匹配的 3×3 实验平台，再把装置放进平台的橙格。", "进入高维，常规攻击穿过本舰，输出转为维度伤害；免受潮汐拉伸。最多 3 秒，松开或能量不足时退出。每秒扣最大能量的 18% 与 {用能} 中较高者，退出后冷却 15 秒。", "重量 360", "歌者科研：先解锁「歌者·旗舰实验平台 3×3」。本项 15 点。工坊基础等级 53，以技能修正后的要求为准。", 400f, 0f);
+-                case 312: return new EquipmentLeaf(312, "智子导引系统", "智子导引系统", "主动持续  ·  三体", "绿格 · 舰体内部    标准 2×1（2格）", "锁定一个敌人后按住，舰首会持续对准目标，航速立即补到当前最高值，转向不打滑。不耗能，停用后冷却 0.1 秒。", "重量 16", "水滴预装，不单列装备研发。", 0f, 0f);
++                case 311: return new EquipmentLeaf(311, "$SingerDimensionLift", "维度跃升装置", "主动持续  ·  歌者", "橙格 · 实验平台    标准 3×3（9格）  ·  单舰限装 1 件\n先在母舰装上匹配的 3×3 实验平台，再把装置放进平台的橙格。", "进入高维，常规攻击穿过本舰，输出转为维度伤害；免受潮汐拉伸。最多 3 秒，手动再点一次、到时或能量不足时退出。每秒扣最大能量的 18% 与 {用能} 中较高者，退出后冷却 15 秒。", "重量 360", "歌者科研：先解锁「歌者·旗舰实验平台 3×3」。本项 15 点。工坊基础等级 53，以技能修正后的要求为准。", 400f, 0f);
++                case 312: return new EquipmentLeaf(312, "智子导引系统", "智子导引系统", "主动持续  ·  三体", "绿格 · 舰体内部    标准 2×1（2格）", "锁定敌人后点按开启，再点一次关闭。开启时舰首会持续对准目标，航速立即补到当前最高值，转向不打滑。不耗能，停用后冷却 0.1 秒。", "重量 16", "水滴预装，不单列装备研发。", 0f, 0f);
+                 case 313: return new EquipmentLeaf(313, "小型SIM甲", "小型SIM甲", "被动组件  ·  三体", "蓝格 · 舰体外层    标准 1×1（1格）", "增加最大装甲。防护评级随本件装甲一同加入舰体。", "装甲上限 +60\n动能抗性 +20\n能量抗性 +20\n热能抗性 +20\n腐蚀抗性 +45\n重量 20\n抗性与吸收是评级，并非直接减伤百分比。", "水滴预装，不单列装备研发。", 0f, 0f);
+                 case 314: return new EquipmentLeaf(314, "$SophonSimPointDefense", "SIM弹头近防炮", "自动近防  ·  地球", "红格 · 武器位 C    标准 1×1（1格）", "全向自动拦截来袭导弹、宏电子，射程50，单发动能伤害15，动能抗性降低80个百分点计算，最低降到0。\n每发耗能 0.4，基础间隔0.1秒。", "自动瞄准角 360°\n炮塔转速 1440° / 秒\n重量 5", "地球科研：先解锁「小型拦截激光」。本项 5 点。工坊基础等级 12，以技能修正后的要求为准。", 0f, 0f);
+                 case 901: return new EquipmentLeaf(901, "星舰地球制式导弹", "星舰地球制式导弹", "主动武器  ·  地球", "红格 · 武器位 M    标准 1×2（2格）", "追踪导弹，基础 2400 热能伤害，爆炸范围 5。\n射程 200，弹速 60，耐久 5。\n间隔 2 秒，每发消耗 28 能量。", "重量 100", "地球科研：先解锁「电磁炮」。本项 3 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+                 case 902: return new EquipmentLeaf(902, "星舰地球核导弹", "星舰地球核导弹", "主动武器  ·  地球", "红格 · 武器位 M    标准 2×2（4格）", "追踪导弹，基础 7000 热能伤害，爆炸范围 18。\n射程 420，弹速 55，耐久 14。\n间隔 2 秒，每发消耗 90 能量。", "重量 200", "地球科研：先解锁「星舰地球制式导弹」。本项 6 点。工坊基础等级 11，以技能修正后的要求为准。", 0f, 0f);
+-                case 911: return new EquipmentLeaf(911, "近程雷达阵列", "近程雷达阵列", "被动侦察  ·  通用", "绿格 · 舰体内部    标准 1×1（1格）", "雷达范围 +100。基础探测范围 300，先加上舰上所有雷达的增量，再受进阶雷达技能的 1.2 倍加成。", "常耗能量 2 / 秒\n重量 4", "地球科研。本项 2 点。工坊基础等级 2，以技能修正后的要求为准。", 0f, 0f);
+-                case 912: return new EquipmentLeaf(912, "远程雷达阵列", "远程雷达阵列", "被动侦察  ·  通用", "绿格 · 舰体内部    标准 2×2（4格）", "雷达范围 +800。基础探测范围 300，先加上舰上所有雷达的增量，再受进阶雷达技能的 1.2 倍加成。", "常耗能量 14 / 秒\n重量 24", "地球科研：先解锁「近程雷达阵列」。本项 3 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+-                case 913: return new EquipmentLeaf(913, "深空相控阵雷达", "深空相控阵雷达", "被动侦察  ·  通用", "绿格 · 舰体内部    标准 3×3（9格）", "雷达范围 +2000。基础探测范围 300，先加上舰上所有雷达的增量，再受进阶雷达技能的 1.2 倍加成。", "常耗能量 42 / 秒\n重量 72", "地球科研：先解锁「远程雷达阵列」。本项 5 点。工坊基础等级 10，以技能修正后的要求为准。", 0f, 0f);
++                case 911: return new EquipmentLeaf(911, "近程雷达阵列", "近程雷达阵列", "被动侦察  ·  通用", "绿格 · 舰体内部    标准 1×1（1格）", "雷达范围 +100。基础探测范围 300，先加上舰上所有雷达的增量，再受先进雷达技能的 1.2 倍加成。", "常耗能量 2 / 秒\n重量 4", "地球科研。本项 2 点。工坊基础等级 2，以技能修正后的要求为准。", 0f, 0f);
++                case 912: return new EquipmentLeaf(912, "远程雷达阵列", "远程雷达阵列", "被动侦察  ·  通用", "绿格 · 舰体内部    标准 2×2（4格）", "雷达范围 +800。基础探测范围 300，先加上舰上所有雷达的增量，再受先进雷达技能的 1.2 倍加成。", "常耗能量 14 / 秒\n重量 24", "地球科研：先解锁「近程雷达阵列」。本项 3 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
++                case 913: return new EquipmentLeaf(913, "深空相控阵雷达", "深空相控阵雷达", "被动侦察  ·  通用", "绿格 · 舰体内部    标准 3×3（9格）", "雷达范围 +2000。基础探测范围 300，先加上舰上所有雷达的增量，再受先进雷达技能的 1.2 倍加成。", "常耗能量 42 / 秒\n重量 72", "地球科研：先解锁「远程雷达阵列」。本项 5 点。工坊基础等级 10，以技能修正后的要求为准。", 0f, 0f);
+                 case 920: return new EquipmentLeaf(920, "行星无人舰释放系统", "行星无人舰释放系统", "自动机库  ·  地球", "绿格 · 舰体内部    标准 1×1（1格）", "可同时维持 2 架无人舰，基础活动范围 20，损失后可重建。放飞基础耗能 5；机库常耗为每秒 5 ×（0.5 + 母舰格数 × 0.005）。", "无人机重建速度 +0.35 架 / 秒\n无人机重建时间系数 -75%\n无人机防御 +150%\n无人机伤害 +50%\n无人机范围 +400%\n重量 100", "流浪地球随舰系统，不单独制造。", 0f, 0f);
+                 case 930: return new EquipmentLeaf(930, "$TrisolarisAntimatterEngine", "先进反物质引擎", "被动组件  ·  三体", "引擎格    标准 1×2（2格）", "增加推进功率和转向能力。实际航速与转弯速度还受母舰重量影响。", "常耗能量 12 / 秒\n引擎功率 +120\n转向 +120\n重量 160", "三体科研。本项 4 点。工坊基础等级 4，以技能修正后的要求为准。", 0f, 0f);
+                 case 931: return new EquipmentLeaf(931, "$TrisolarisSimArmor", "强互作用力甲", "被动组件  ·  三体", "蓝格 · 舰体外层    标准 2×2（4格）", "增加最大装甲。防护评级随本件装甲一同加入舰体。", "装甲上限 +2400\n动能抗性 +800\n能量抗性 +800\n热能抗性 +800\n腐蚀抗性 +1200\n重量 1400\n抗性与吸收是评级，并非直接减伤百分比。", "三体科研。本项 4 点。工坊基础等级 4，以技能修正后的要求为准。", 0f, 0f);
+@@ -120,18 +136,18 @@ namespace Gui.ComponentList
+                 case 952: return new EquipmentLeaf(952, "$Sophon", "智子", "主动干扰  ·  三体", "红格 · 武器位 S    标准 4×4（16格）\n改船时分配按键，进入战斗后切到该舰手动触发。", "点击释放全场电磁脉冲。所有在场敌舰立即损失最大能量的 20%，雷达受扰 60 秒，其间每秒再损失 1 能量。我方同时看破雷达隐形 60 秒。\n每次消耗 {用能} 能量，冷却 90 秒。原装编组键为 3。", "重量 60", "三体科研解锁「智子发射器」后随舰预装。占 S 武器位，不单列装置研发。", 2000f, 0f);
+                 case 953: return new EquipmentLeaf(953, "$StellarHydrogenBomb", "恒星级氢弹", "主动武器  ·  地球", "红格 · 武器位 M    标准 5×5（25格）", "追踪导弹，基础 50000 热能伤害，爆炸范围 50。\n射程 420，弹速 55，耐久 20。\n间隔 2 秒，每发消耗 3000 能量。", "重量 200", "地球科研：先解锁「星环号」。本项 12 点。工坊基础等级 44，以技能修正后的要求为准。", 0f, 0f);
+                 case 954: return new EquipmentLeaf(954, "$LightSpeedPositronBeam", "光速正电子束", "持续光束  ·  三体", "红格 · 武器位 L    标准 5×5（25格）", "基础 12000 能量伤害 / 秒。\n射程 500。\n按住持续照射。启动消耗 270，维持每秒消耗 1500 能量。", "重量 200", "三体科研：先解锁「朝歌」。本项 15 点。工坊基础等级 55，以技能修正后的要求为准。", 0f, 0f);
+-                case 955: return new EquipmentLeaf(955, "$SilentCore", "沉默核心", "主动自毁  ·  地球", "红格 · 武器位 S    标准 3×5（15格）  ·  单舰限装 1 件", "立刻干扰场上敌我舰船的雷达 60 秒，扣除各舰最大能量的 20%，其后每秒再扣 1。3 秒后在本舰位置引爆，半径 50，基础热能伤害 50000，本舰摧毁。无需能量。", "重量 650", "万年风雪号随舰装置，未开放常规研发。", 0f, 0f);
+-                case 956: return new EquipmentLeaf(956, "$DeflectionShield", "偏转盾", "主动偏转  ·  三体", "绿格 · 舰体内部    标准 3×3（7格）", "启用消耗 {用能} 能量。碰到敌方光束时改变其方向，按对盾伤害 × 启用耗能 × 1.5 另行扣能，能量不足时屏障失效。不能偏转普通实体弹；无固定冷却。", "重量 210", "三体科研：先解锁「强互作用力甲」。本项 8 点。工坊基础等级 12，以技能修正后的要求为准。", 5f, 0f);
+-                case 957: return new EquipmentLeaf(957, "$AngelShield", "安乐天使", "主动隔离  ·  归零者", "绿格 · 舰体内部    标准 3×3（7格）", "展开隔离层，隔断内外火力。持续20秒。启动消耗最大能量60%，冷却60秒。", "重量 245", "归零者科研：先解锁「中子护甲」。本项 8 点。工坊基础等级 13，以技能修正后的要求为准。", 0f, 0f);
+-                case 958: return new EquipmentLeaf(958, "$SubspaceShield", "亚空间盾", "主动开关  ·  歌者", "绿格 · 舰体内部    标准 3×3（7格）", "拦截来袭射弹，代价随开启时间递增。第1秒扣最大装甲1%，第2秒扣2%，第3秒扣3%，依次增加。直接扣甲。", "重量 280", "歌者科研：先解锁「歌者自洽装甲」。本项 8 点。工坊基础等级 13，以技能修正后的要求为准。", 0f, 0f);
+-                case 959: return new EquipmentLeaf(959, "$ElectronicShield", "电子护盾", "主动俘获  ·  地球", "绿格 · 舰体内部    标准 3×3（7格）", "按住后每秒消耗 {用能} 能量。进入场内的敌方导弹或无人机转归本舰，每次额外消耗 150。免疫效果的目标除外；能量不足时关闭，无固定冷却。", "重量 210", "地球科研：先解锁「配电环」。本项 6 点。工坊基础等级 16，以技能修正后的要求为准。", 100f, 0f);
++                case 955: return new EquipmentLeaf(955, "$SilentCore", "沉默核心", "主动自毁  ·  地球", "红格 · 武器位 S    标准 3×5（15格）  ·  单舰限装 1 件", "仅手动启动，启动后松开也不会中止。请与曲速引擎、维修系统分开编组。立刻干扰场上敌我舰船的雷达 60 秒，扣除各舰最大能量的 20%，其后每秒再扣 1。3 秒后在本舰位置引爆，半径 50，热能伤害最高 50000、向外衰减，本舰摧毁。无需能量。", "重量 650", "万年风雪号随舰装置，未开放常规研发。", 0f, 0f);
++                case 956: return new EquipmentLeaf(956, "$DeflectionShield", "偏转盾", "主动偏转  ·  三体", "绿格 · 舰体内部    标准 3×3（7格）", "点按开关，开启消耗 {用能} 能量。碰到敌方光束时改变其方向，按对盾伤害 × 启用耗能 × 1.5 另行扣能，能量不足时屏障失效。不会改变普通实体弹的方向。护盾生效时，本舰免受常规直击，维度伤害仍可命中。无固定冷却。", "重量 210", "三体科研：先解锁「强互作用力甲」。本项 8 点。工坊基础等级 12，以技能修正后的要求为准。", 5f, 0f);
++                case 957: return new EquipmentLeaf(957, "$AngelShield", "安乐天使", "主动隔离  ·  归零者", "绿格 · 舰体内部    标准 3×3（7格）", "点按展开隔离层，隔断内外火力。开启时消耗最大能量的 60%，维持 20 秒，结束后冷却 60 秒。生效时本舰免受常规直击，维度伤害仍可命中。", "重量 245", "归零者科研：先解锁「中子护甲」。本项 8 点。工坊基础等级 13，以技能修正后的要求为准。", 0f, 0f);
++                case 958: return new EquipmentLeaf(958, "$SubspaceShield", "亚空间盾", "主动开关  ·  歌者", "绿格 · 舰体内部    标准 3×3（7格）", "点按开关。拦截来袭射弹，生效时本舰免受常规直击，维度伤害仍可命中。每开启满 1 秒直接扣甲：第一次扣最大装甲的 1%，第二次 2%，第三次 3%，依次增加。中途关闭只暂停计时，重新开启不会从 1% 算起。", "重量 280", "歌者科研：先解锁「歌者自洽装甲」。本项 8 点。工坊基础等级 13，以技能修正后的要求为准。", 0f, 0f);
++                case 959: return new EquipmentLeaf(959, "$ElectronicShield", "电子护盾", "主动俘获  ·  地球", "绿格 · 舰体内部    标准 3×3（7格）", "点按开启，再点一次关闭。开启期间每秒消耗 {用能} 能量。进入场内的敌方导弹或无人机转归本舰，每次额外消耗 150。免疫效果的目标除外；能量不足时关闭，无固定冷却。", "重量 210", "地球科研：先解锁「配电环」。本项 6 点。工坊基础等级 16，以技能修正后的要求为准。", 100f, 0f);
+                 case 960: return new EquipmentLeaf(960, "$SingerNeedle", "针", "主动武器  ·  歌者", "红格 · 武器位 S    标准 2×8（16格）", "射程650，弹速600，沿途贯穿，基础动能伤害20000。\n每发耗能 2000，间隔2秒。", "重量 120", "歌者科研。本项 5 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+                 case 961: return new EquipmentLeaf(961, "$SingerEngine", "歌者曲率引擎", "被动组件  ·  歌者", "引擎格    标准 2×2（4格）", "增加推进功率和转向能力。实际航速与转弯速度还受母舰重量影响。", "常耗能量 48 / 秒\n引擎功率 +960\n转向 +960\n重量 120", "歌者科研：先解锁「静滞能量仓」。本项 6 点。工坊基础等级 16，以技能修正后的要求为准。", 0f, 0f);
+                 case 962: return new EquipmentLeaf(962, "$SingerReactor", "歌者真空能源核心", "被动组件  ·  歌者", "绿格 · 舰体内部    标准 2×2（4格）", "提供持续回能，同时增加储能上限。", "储能上限 +4000\n回能 +2000 / 秒\n重量 120", "歌者科研。本项 5 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+                 case 963: return new EquipmentLeaf(963, "$SingerArmor", "歌者自洽装甲", "被动组件  ·  歌者", "蓝格 · 舰体外层    标准 2×2（4格）", "增加最大装甲。防护评级随本件装甲一同加入舰体。", "装甲上限 +9600\n动能抗性 +3200\n能量抗性 +3200\n热能抗性 +3200\n腐蚀抗性 +4800\n重量 480\n抗性与吸收是评级，并非直接减伤百分比。", "歌者科研。本项 5 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+                 case 964: return new EquipmentLeaf(964, "$SingerBattery", "静滞能量仓", "被动组件  ·  歌者", "通用格    标准 2×2（4格）", "增加母舰的储能上限，不会单独提高每秒回能。", "储能上限 +4000\n重量 120", "歌者科研：先解锁「歌者真空能源核心」。本项 5 点。工坊基础等级 10，以技能修正后的要求为准。", 0f, 0f);
+-                case 965: return new EquipmentLeaf(965, "$SmallUniverseEntrance", "小宇宙入口", "短按 / 长按  ·  三体", "橙格 · 实验平台    标准 2×3（6格）  ·  单舰限装 1 件\n限：战列、旗舰、泰坦。\n先在母舰装上匹配的 2×3 实验平台，再把装置放进平台的橙格。", "短按放逐半径120内除自己外的在场舰船，友方也受影响。泰坦和星堡25秒，旗舰40秒，其余60秒。放逐中每秒扣除目标最大装甲和最大能量的各1.5%，结束后回原位。按满0.75秒后松手，本舰立即换位，按40秒（泰坦25秒）推进装甲、能量、护盾恢复和其他系统冷却，再获得5秒无敌。\n启动至少需要 40000 能量，一次耗尽当前能量，冷却 120 秒。", "重量 1600", "三体科研：先解锁「三体·战列舰实验平台 2×3」。本项 15 点。工坊基础等级 30，以技能修正后的要求为准。", 0f, 0f);
+-                case 966: return new EquipmentLeaf(966, "$TimeRiftGenerator", "时空裂隙发生器", "主动布场  ·  歌者", "橙格 · 实验平台    标准 3×3（9格）  ·  单舰限装 1 件\n限：战列、旗舰、星堡、泰坦。\n先在母舰装上匹配的 3×3 实验平台，再把装置放进平台的橙格。", "全场形成持续40秒的裂隙网。触碰的敌舰被剥离当前装甲的50%，再承受500能量伤害，随机转移并停下，所有装置重新开始冷却。同一张网对同一艘船至少间隔1.25秒。\n每次消耗 {用能} 能量，冷却 90 秒。", "重量 2200", "歌者科研：先解锁「歌者·旗舰实验平台 3×3」。本项 15 点。工坊基础等级 53，以技能修正后的要求为准。\n或：边缘世界科研：先解锁「边缘世界·旗舰实验平台 3×3」。本项 15 点。工坊基础等级 53，以技能修正后的要求为准。", 25000f, 0f);
++                case 965: return new EquipmentLeaf(965, "$SmallUniverseEntrance", "小宇宙入口", "短按 / 长按  ·  三体", "橙格 · 实验平台    标准 2×3（6格）  ·  单舰限装 1 件\n限：战列、旗舰、泰坦。\n先在母舰装上匹配的 2×3 实验平台，再把装置放进平台的橙格。", "短按放逐半径120内除自己外的在场舰船，友方也受影响。按装置二阶判定，与所装母舰无关。三阶目标放逐 8 秒，四阶 3 秒；其余目标按舰型：泰坦和星堡 25 秒，旗舰 40 秒，其余 60 秒。放逐中每秒扣除目标最大装甲和最大能量的各1.5%，结束后回原位。按满0.75秒后松手，本舰立即换位，按40秒（泰坦25秒）推进装甲、能量、护盾恢复和其他系统冷却，再获得5秒无敌。\n启动至少需要 40000 能量，一次耗尽当前能量，冷却 120 秒。", "重量 1600", "三体科研：先解锁「三体·战列舰实验平台 2×3」。本项 15 点。工坊基础等级 30，以技能修正后的要求为准。", 0f, 0f);
++                case 966: return new EquipmentLeaf(966, "$TimeRiftGenerator", "时空裂隙发生器", "主动布场  ·  歌者", "橙格 · 实验平台    标准 3×3（9格）  ·  单舰限装 1 件\n限：战列、旗舰、星堡、泰坦。\n先在母舰装上匹配的 3×3 实验平台，再把装置放进平台的橙格。", "裂隙网持续 40 秒。每次触碰切去敌舰当前装甲的 20%（最多 90000），同一张网对每艘敌舰最多生效 3 次。对四阶目标改为 5%（最多 24000），每张网只生效 1 次。换到高阶母舰也不会提高这项上限。\n另造成 500 能量伤害，使目标随机转移、停下，主动系统重新冷却。所有裂隙网共用同一目标的 5 秒保护期，放逐中的目标不触发。高维舰仍会被切甲，但免疫这 500 常规能量伤害；已开启的镜棱会吸收两项伤害。\n每次消耗 {用能} 能量，冷却 90 秒。", "重量 2200", "歌者科研：先解锁「歌者·旗舰实验平台 3×3」。本项 15 点。工坊基础等级 53，以技能修正后的要求为准。\n或：边缘世界科研：先解锁「边缘世界·旗舰实验平台 3×3」。本项 15 点。工坊基础等级 53，以技能修正后的要求为准。", 25000f, 0f);
+                 case 967: return new EquipmentLeaf(967, "$EdgeEngine", "边缘世界矢量引擎", "被动组件  ·  边缘世界", "引擎格    标准 2×2（4格）", "增加推进功率和转向能力。实际航速与转弯速度还受母舰重量影响。", "常耗能量 48 / 秒\n引擎功率 +960\n转向 +960\n重量 120", "边缘世界科研。本项 5 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+                 case 968: return new EquipmentLeaf(968, "$EdgeReactor", "边缘世界裂变反应堆", "被动组件  ·  边缘世界", "绿格 · 舰体内部    标准 2×2（4格）", "提供持续回能，同时增加储能上限。", "储能上限 +4000\n回能 +2000 / 秒\n重量 120", "边缘世界科研：先解锁「边缘世界矢量引擎」。本项 5 点。工坊基础等级 10，以技能修正后的要求为准。", 0f, 0f);
+                 case 969: return new EquipmentLeaf(969, "$EdgeArmor", "边缘世界工业装甲", "被动组件  ·  边缘世界", "蓝格 · 舰体外层    标准 2×2（4格）", "增加最大装甲。防护评级随本件装甲一同加入舰体。", "装甲上限 +9600\n动能抗性 +3200\n能量抗性 +3200\n热能抗性 +3200\n腐蚀抗性 +4800\n重量 480\n抗性与吸收是评级，并非直接减伤百分比。", "边缘世界科研。本项 5 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+@@ -151,12 +167,12 @@ namespace Gui.ComponentList
+                 case 983: return new EquipmentLeaf(983, "$EdgeDefender", "捍卫者", "自动防卫  ·  边缘世界", "绿格 · 舰体内部    标准 1×1（1格）", "自动维持 1 架贴身防卫无人机。它会拦截射弹，来不及时尝试撞截。损失后约 5 秒补充。", "常耗能量 20 / 秒\n重量 45", "边缘世界科研。本项 5 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+                 case 984: return new EquipmentLeaf(984, "$SingerStasisBeam", "静滞光束", "自动近防  ·  歌者", "红格 · 武器位 L    标准 1×1（1格）", "全向近防，射程360，处理来袭导弹、宏电子与能量弹。照射上限0.25秒；弹体静滞1.25秒，之后0.75秒内不会再次静滞。\n启动24，维持120/秒，停束后冷却约0.714秒。", "常耗能量 80 / 秒\n重量 30", "歌者科研：先解锁「针」。本项 10 点。工坊基础等级 15，以技能修正后的要求为准。", 0f, 0f);
+                 case 985: return new EquipmentLeaf(985, "$EdgeDefenseLaser", "防卫拦截激光", "自动近防  ·  边缘世界", "红格 · 武器位 L    标准 1×1（1格）", "防卫无人机使用的独立持续激光。射程36，每秒3600能量伤害；不适用近防中继的冷却加成。\n启动消耗 0.4 能量，维持每秒消耗 4。", "重量 12", "边缘世界无人机预装，不单列装备研发。", 0f, 0f);
+-                case 986: return new EquipmentLeaf(986, "$StasisField", "静滞力场", "主动持续  ·  歌者", "绿格 · 舰体内部    标准 3×3（7格）", "场内敌方弹体静滞1.25秒；敌方无人机速度、转速、推进与转向能力降至原来20%，效果持续1.25秒。\n每秒消耗 {用能} 能量，无固定冷却。", "重量 315", "歌者科研：先解锁「静滞光束」。本项 15 点。工坊基础等级 30，以技能修正后的要求为准。", 650f, 0f);
++                case 986: return new EquipmentLeaf(986, "$StasisField", "静滞力场", "主动持续  ·  歌者", "绿格 · 舰体内部    标准 3×3（7格）", "点按开关。场内敌方弹体静滞1.25秒；敌方无人机速度、转速、推进与转向能力降至原来20%，效果持续1.25秒。\n每秒消耗 {用能} 能量，无固定冷却。", "重量 315", "歌者科研：先解锁「静滞光束」。本项 15 点。工坊基础等级 30，以技能修正后的要求为准。", 650f, 0f);
+                 case 987: return new EquipmentLeaf(987, "$SingerWarpMissile", "跃迁导弹", "主动武器  ·  歌者", "红格 · 武器位 M    标准 3×6（18格）", "射程700。发射0.5秒后，目标如仍在30以外，直接跃至距其25处继续追踪。直击30000动能，引爆时另产生30000动能的范围冲击。\n每发耗能 260，间隔5秒。", "重量 1170", "歌者科研：先解锁「歌者曲率引擎」。本项 12 点。工坊基础等级 28，以技能修正后的要求为准。", 0f, 0f);
+                 case 988: return new EquipmentLeaf(988, "$EdgeCounterElectron", "对抗电元", "自动诱饵  ·  边缘世界", "绿格 · 舰体内部    标准 3×3（9格）", "生成可被雷达和制导系统捕获的假目标。每件只能同时保有1个，假目标首次受击后继续维持5秒。启动不耗能。", "重量 90", "边缘世界舰船预装，未设单独研发节点。", 0f, 0f);
+                 case 989: return new EquipmentLeaf(989, "$ReturnerZeroPointReactor", "零点能反应炉", "被动组件  ·  归零者", "绿格 · 舰体内部    标准 2×2（4格）", "提供持续回能，同时增加储能上限。", "储能上限 +40000\n回能 +20000 / 秒\n重量 1200", "归零者科研。本项 5 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+                 case 990: return new EquipmentLeaf(990, "$ReturnerNeutronArmor", "中子护甲", "被动组件  ·  归零者", "蓝格 · 舰体外层    标准 2×2（4格）", "增加最大装甲。防护评级随本件装甲一同加入舰体。", "装甲上限 +96000\n动能抗性 +32000\n能量抗性 +32000\n热能抗性 +32000\n腐蚀抗性 +48000\n重量 4800\n抗性与吸收是评级，并非直接减伤百分比。", "归零者科研。本项 5 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+-                case 991: return new EquipmentLeaf(991, "$ReturnerMirrorSeaField", "镜海反射场", "主动反射  ·  归零者", "绿格 · 舰体内部    标准 3×3（7格）", "直接反射可拦截的来袭弹体，反击归本舰。独立储备 100，开启每秒减 5，关闭每秒回 1。满储备可持续 20 秒，另耗 {用能} 能量 / 秒。", "重量 900", "归零者科研：先解锁「安乐天使」。本项 15 点。工坊基础等级 28，以技能修正后的要求为准。", 250f, 0f);
++                case 991: return new EquipmentLeaf(991, "$ReturnerMirrorSeaField", "镜海反射场", "主动反射  ·  归零者", "绿格 · 舰体内部    标准 3×3（7格）", "点按开关。直接反射可拦截的来袭弹体，反击归本舰。独立储备 100，开启每秒减 5，关闭每秒回 1。满储备可持续 20 秒，另耗 {用能} 能量 / 秒。", "重量 900", "归零者科研：先解锁「安乐天使」。本项 15 点。工坊基础等级 28，以技能修正后的要求为准。", 250f, 0f);
+                 case 992: return new EquipmentLeaf(992, "$ReturnerHyperspaceEngine", "超空间引擎", "被动组件  ·  归零者", "引擎格    标准 2×3（6格）", "增加推进功率和转向能力。实际航速与转弯速度还受母舰重量影响。", "常耗能量 720 / 秒\n引擎功率 +10800\n转向 +10800\n重量 1800", "归零者科研：先解锁「零点能反应炉」。本项 6 点。工坊基础等级 11，以技能修正后的要求为准。", 0f, 0f);
+                 case 993: return new EquipmentLeaf(993, "$ReturnerCreed", "信条", "主动武器  ·  归零者", "红格 · 武器位 C    标准 3×7（21格）", "从目标背后反向穿透，射程1200。每个有效目标每发只结算1次，造成150000维度伤害，另附 21 亿点破盾值；不命中高维舰，可被镜海拦截。\n每发耗能 12000，间隔12.5秒。", "重量 1200", "归零者科研。本项 5 点。工坊基础等级 5，以技能修正后的要求为准。", 0f, 0f);
+                 case 994: return new EquipmentLeaf(994, "$ReturnerTidal", "潮汐", "主动武器  ·  归零者", "红格 · 武器位 M    标准 2×6（12格）", "射程800。拉伸1秒，持续段每格15维度伤害，收束时每格再加35。单层完整命中100格舰即5000。重复命中增加层数并刷新持续时间。处于四维状态的舰船免疫潮汐作用，不会被拉伸。\n每发耗能 8000，间隔10秒。", "重量 650", "归零者科研：先解锁「信条」。本项 10 点。工坊基础等级 15，以技能修正后的要求为准。", 0f, 0f);
+@@ -208,7 +224,7 @@ namespace Gui.ComponentList
+                 case 1078: return new EquipmentLeaf(1078, "$FourSpacePartition", "正交隔断", "自动近防  ·  四维", "红格 · 武器位 L    标准 1×1（1格）", "全向自动拦截来袭导弹、宏电子和能量弹。接触可直接清除能量弹；其余按耐久受伤。单次照射最多0.17秒，停火后冷却0.8秒。\n射程 104；8900热能/秒；启动 230，维持 2300/秒。", "重量 28", "四维科研：先解锁「镜棱护盾」。本项 12 点。工坊基础等级 25，以技能修正后的要求为准。", 0f, 0f);
+                 case 1080: return new EquipmentLeaf(1080, "$EarthPointRelay", "近防中继", "被动近防  ·  地球", "橙格 · 实验平台    标准 2×2（4格）  ·  单舰限装 1 件\n先在母舰装上匹配的 2×2 实验平台，再把装置放进平台的橙格。", "自动近防炮和普通自动近防激光的冷却缩短30%。全弹种拦截型激光不享受此加成。", "储能上限 +60\n重量 65", "地球科研：先解锁「星舰地球·巡洋舰实验平台 2×2」。本项 4 点。工坊基础等级 14，以技能修正后的要求为准。", 0f, 0f);
+                 case 1081: return new EquipmentLeaf(1081, "$EarthPatchKit", "应急补片", "被动应急  ·  地球", "橙格 · 实验平台    标准 2×2（4格）  ·  单舰限装 1 件\n先在母舰装上匹配的 2×2 实验平台，再把装置放进平台的橙格。", "受敌舰攻击后装甲低于 45% 且仍存活，消耗最大能量的 8%，立刻修复最大装甲的 14%。冷却 16 秒。", "储能上限 +60\n重量 65", "地球科研：先解锁「星舰地球·巡洋舰实验平台 2×2」。本项 4 点。工坊基础等级 14，以技能修正后的要求为准。", 0f, 0f);
+-                case 1090: return new EquipmentLeaf(1090, "$FourSpaceClosure", "超胞闭合", "主动折叠  ·  四维", "橙格 · 实验平台    标准 4×4（16格）  ·  单舰限装 1 件\n先在母舰装上匹配的 4×4 实验平台，再把装置放进平台的橙格。\n改船时分配按键，进入战斗后切到该舰手动触发。", "锁定距离 108 以内的敌舰。施放时固定一条长 80、宽 44 的截面带，不再跟随目标移动。\n1.25 秒时，最多 6 艘小型舰沿两侧折到中线，最远移动 24。护卫、驱逐、巡洋级才可能被移动，路径受阻、过大、免疫效果或 4 秒内已折入的目标除外。\n1.55 秒时斩过中线两侧各 3.5 的区域，另计不超过 8 的舰体半径。重舰与星堡虽不移动，仍会受伤。至多 8 个目标均分 720000 维度伤害，每艘最高 180000。\n每次消耗 {用能} 能量，冷却 20 秒。", "重量 790", "四维科研：先解锁「四维空间·泰坦实验平台 4×4」。本项 30 点。从零依次研究共 95 点。解锁后在工坊制造，基础工坊要求 95 级，再到改船界面安装。", 28000f, 12f);
++                case 1090: return new EquipmentLeaf(1090, "$FourSpaceClosure", "超胞闭合", "主动折叠  ·  四维", "橙格 · 实验平台    标准 4×4（16格）  ·  单舰限装 1 件\n先在母舰装上匹配的 4×4 实验平台，再把装置放进平台的橙格。\n改船时分配按键，进入战斗后切到该舰手动触发。", "锁定距离 108 以内的敌舰。施放时固定一条长 80、宽 44 的截面带，不再跟随目标移动。\n1.25 秒时，最多 6 艘小型舰沿两侧折到中线，最远移动 24。护卫、驱逐、巡洋级才可能被移动，路径受阻、过大、免疫效果或 4 秒内已折入的目标除外。\n1.55 秒时斩过中线两侧各 3.5 的区域，另计不超过 8 的舰体半径。重舰与星堡虽不移动，仍会受伤。至多 8 个目标均分 720000 维度伤害，每艘最高 280000。\n每次消耗 {用能} 能量，冷却 20 秒。", "重量 790", "四维科研：先解锁「四维空间·泰坦实验平台 4×4」。本项 30 点。从零依次研究共 95 点。解锁后在工坊制造，基础工坊要求 95 级，再到改船界面安装。", 28000f, 12f);
+                 case 1091: return new EquipmentLeaf(1091, "$SingerSpaceRing", "空间环", "主动布环  ·  歌者", "橙格 · 实验平台    标准 3×3（9格）  ·  单舰限装 1 件\n先在母舰装上匹配的 3×3 实验平台，再把装置放进平台的橙格。\n改船时分配按键，进入战斗后切到该舰手动触发。", "先锁定距离 108 以内的敌舰。环绕目标最多维持 12 秒，本舰主动开火时从环上朝圆心射击，不增加弹数，也不额外收取每发能耗。自动拦截、友舰、僚机、反伤和独立连锁不经由空间环。\n施放立即消耗 {用能} 能量，同时进入 45 秒冷却。没有合法目标不扣能。换目标、失锁、超距、任一方离场或目标被摧毁时提前结束，不能手动关环。\n冰蓝外圈显示剩余时间。向内亮起的短箭标明新一轮射击的方位。", "重量 540", "歌者科研：先解锁「歌者·旗舰实验平台 3×3」。本项 15 点。从零依次研究共 53 点。解锁后在工坊制造，基础工坊要求 53 级，再到改船界面安装。", 18000f, 0f);
+                 case 9000: return new EquipmentLeaf(9000, "拆件器", "拆件器", "改船工具  ·  后勤", "选择一个已装装备的格子，不占永久位置。", "点击已安装的组件，会把这个位置上的组件与拆件器一起放回仓库。", "", "用于改船，不是战斗装置。", 0f, 0f);
+                 case -950: return new EquipmentLeaf(-950, "$StarshipEarthExperimentalPlatform", "星舰地球·巡洋舰实验平台 2×2", "橙格平台  ·  地球", "平台尺寸 2×2（4格）  ·  巡洋级\n实际载台上限与模型尺寸均须容纳本平台，星堡不可挂载。", "为舰船提供一块 2×2 橙色安装区。平台本身没有主动招式，装入兼容的科技装置后才获得对应能力。", "同尺寸科技装置：曳光诱饵、战地焊桥、舷首屏障、近防中继、应急补片。仍须遵守各装置的舰型限制。\n标准预设：曳光诱饵。预设仅作装配参考。", "地球科研。本项 3 点。工坊基础等级 10，以技能修正后的要求为准。", 0f, 0f);
+diff --git a/Assets/ModulesShared/Gui/Scripts/Core/GuiManager.cs b/Assets/ModulesShared/Gui/Scripts/Core/GuiManager.cs
+index a694886a03596c14e8b8532a400e00049a3f3fcb..85f63633c62421a641faa976c14155343c6e0ad6 100644
+--- a/Assets/ModulesShared/Gui/Scripts/Core/GuiManager.cs
++++ b/Assets/ModulesShared/Gui/Scripts/Core/GuiManager.cs
+@@ -352,6 +352,7 @@ namespace Services.Gui
+             var keyboard = UnityEngine.InputSystem.Keyboard.current;
+             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+             {
++                if (global::Gui.ComponentList.EquipmentAtlas.Back()) return;
+                 if (global::Gui.ComponentList.EquipmentBook.DismissActive()) return;
+                 IWindow windowToClose = null;
+                 foreach (var window in _activeWindows)
+diff --git a/Assets/ReUI/Runtime/ReUIWorldDeck.cs b/Assets/ReUI/Runtime/ReUIWorldDeck.cs
+index 4906729a589c99c9be13754737d0929bf27e76ef..a712e772bc4a511cf04f80d6c7e4027cb0a600aa 100644
+--- a/Assets/ReUI/Runtime/ReUIWorldDeck.cs
++++ b/Assets/ReUI/Runtime/ReUIWorldDeck.cs
+@@ -37,6 +37,7 @@ namespace ReUI
+             new("Buttons/Preview5RelationsButton", "外交", "Diplomacy", ReUIIconKind.Faction,false,"Preview5RelationsPanel"),
+             new("Buttons/Quests", "任务", "Missions", ReUIIconKind.Missions,true),
+             new("Buttons/ThreeBodyStorylineButton", "剧情", "Story", ReUIIconKind.Story,false,"StorylinePanel"),
++            new("ThreeBodyAtlasButton", "模组百科", "Mod Atlas", ReUIIconKind.Encyclopedia),
+             new("Buttons/Exit", "主菜单", "Menu", ReUIIconKind.ExitDoor,true)
+         };
+ 
+@@ -75,7 +76,7 @@ namespace ReUI
+                 int slot=i;
+                 b.onClick.AddListener(()=>AfterAction(slot));
+             }
+-            _count=_bar.childCount;
++            _count=(_bar.childCount+_menu.childCount);
+         }
+ 
+         private void AfterAction(int clicked)
+@@ -114,7 +115,7 @@ namespace ReUI
+         private void LateUpdate()
+         {
+             if(!_frame || !_menu || !_bar || _busy)return;
+-            if(_safe!=Screen.safeArea || _frame.rect.size!=_size || _bar.childCount!=_count || State()!=_mask)
++            if(_safe!=Screen.safeArea || _frame.rect.size!=_size || (_bar.childCount+_menu.childCount)!=_count || State()!=_mask)
+                 Arrange();
+         }
+ 
+@@ -124,7 +125,7 @@ namespace ReUI
+             _busy=true;
+             try
+             {
+-                if(_bar.childCount!=_count)Bind();
++                if((_bar.childCount+_menu.childCount)!=_count)Bind();
+                 _size=_frame.rect.size;
+                 _safe=Screen.safeArea;
+                 _mask=State();
+@@ -157,7 +158,7 @@ namespace ReUI
+                 float item=Mathf.Min(146f,(usable-gap*(_visible.Count-1+splits*1.5f))/_visible.Count);
+                 float width=item*_visible.Count+gap*(_visible.Count-1+splits*1.5f);
+                 float x=view.X+Mathf.Max(debugGap,(host-width)*.5f);
+-                if(_visible.Count==1)x=view.X+debugGap;
++                if(!_bar.gameObject.activeInHierarchy || _visible.Count==1)x=view.X+debugGap;
+                 for(int j=0;j<_visible.Count;j++)
+                 {
+                     int index=_visible[j];
+@@ -246,6 +247,13 @@ namespace ReUI
+             var caption=Label(root,"Deck caption",Local(tab.Zh,tab.En),w<100?21:23,
+                 current?Ink:ReUIFlightDeck.Text,TextAnchor.MiddleCenter,current?FontStyle.Bold:FontStyle.Normal);
+             Line(caption);Box(caption.transform,3,9,w-6,h*.32f);
++            if(tab.Icon==ReUIIconKind.Encyclopedia)
++            {
++                // The chart can share its bottom edge with the system inspector.
++                caption.resizeTextForBestFit=true;
++                caption.resizeTextMinSize=11;
++                caption.resizeTextMaxSize=23;
++            }
+             if(root.Find("Slider") is RectTransform gain)
+             {
+                 Box(gain,11,5,w-22,4);
+diff --git a/Assets/Scripts/Gui/Combat/RtsCombatPanel.cs b/Assets/Scripts/Gui/Combat/RtsCombatPanel.cs
+index 5070af1e8b438f376ede86024763bcf39708b551..de7169677051a46f612c05ed81e12a20993114ab 100644
+--- a/Assets/Scripts/Gui/Combat/RtsCombatPanel.cs
++++ b/Assets/Scripts/Gui/Combat/RtsCombatPanel.cs
+@@ -177,7 +177,26 @@ namespace Gui.Combat
+                     var pointer = button.gameObject.AddComponent<RtsSkillPointer>();
+                     pointer.Press = () => { SkillPress(ship, index, true); _pressedSkills.Add(pointer); };
+                     pointer.Release = () => { SkillPress(ship, index, false); _pressedSkills.Remove(pointer); };
+-                    _slots.Add(new SkillSlot { Ship = ship, Index = i, Button = button, Text = text, Name = SkillName(ship, i) });
++                    var slot = new SkillSlot { Ship = ship, Index = i, Button = button, Text = text, Name = SkillName(ship, i) };
++                if (system is FourSpaceClosureDevice)
++                {
++                    // The icon remains clickable. No transient strings, no new text over the art.
++                    text.text = slot.Name;
++                    var veil = Rect("Closure cooldown", icon.transform);
++                    Stretch(veil);
++                    var radial = veil.gameObject.AddComponent<Image>();
++                    radial.sprite = icon.sprite;
++                    radial.type = Image.Type.Filled;
++                    radial.fillMethod = Image.FillMethod.Radial360;
++                    radial.fillOrigin = (int)Image.Origin360.Top;
++                    radial.fillClockwise = false;
++                    radial.fillAmount = system.Cooldown;
++                    radial.preserveAspect = true;
++                    radial.color = new Color(.025f, .045f, .095f, .73f);
++                    radial.raycastTarget = false;
++                    slot.ClosureDial = radial;
++                }
++                _slots.Add(slot);
+                 }
+             if (_slots.Count == 0)
+             {
+@@ -259,13 +278,7 @@ namespace Gui.Combat
+                 }
+                 if (system is FourSpaceClosureDevice closure)
+                 {
+-                    var cue = closure.Guidance;
+-                    if (slot.LastDeviceCue != (int)cue)
+-                    {
+-                        slot.LastDeviceCue = (int)cue;
+-                        slot.Text.text = slot.Name + "\n" + ShipControlsPanel.ClosureText(cue);
+-                        slot.Text.color = ShipControlsPanel.ClosureColor(cue);
+-                    }
++                    if (slot.ClosureDial) slot.ClosureDial.fillAmount = closure.Cooldown;
+                     continue;
+                 }
+                 if (system is FourSpaceAegisDevice aegis)
+@@ -434,7 +447,7 @@ namespace Gui.Combat
+             text.rectTransform.offsetMin = new Vector2(4, 2); text.rectTransform.offsetMax = new Vector2(-4, -2);
+             return button;
+         }
+-        private sealed class SkillSlot { public IShip Ship; public int Index; public string Name; public Text Text; public Button Button; public Image AegisBar; public int LastDeviceCue = -1; }
++        private sealed class SkillSlot { public IShip Ship; public int Index; public string Name; public Text Text; public Button Button; public Image AegisBar; public Image ClosureDial; public int LastDeviceCue = -1; }
+     }
+ 
+     public sealed class RtsSkillPointer : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+diff --git a/Assets/Scripts/Gui/Combat/ShipControlsPanel.cs b/Assets/Scripts/Gui/Combat/ShipControlsPanel.cs
+index 7ce6ebd4221ad279597f5399a86ed6700d5d4c4b..d9ca08d58a3a5906d3334e0b11b21bb23ffc68be 100644
+--- a/Assets/Scripts/Gui/Combat/ShipControlsPanel.cs
++++ b/Assets/Scripts/Gui/Combat/ShipControlsPanel.cs
+@@ -12,7 +12,6 @@ using Zenject;
+ using Combat.Ai;
+ using Combat.Component.Systems.Devices;
+ using RingCue = Combat.Component.Systems.Devices.SingerSpatialRingDevice.Cue;
+-using ClosureCue = Combat.Component.Systems.Devices.FourSpaceClosureDevice.Cue;
+ 
+ namespace Gui.Combat
+ {
+@@ -309,7 +308,6 @@ namespace Gui.Combat
+ 
+         private void UpdateActionButtons(IShip ship, IDictionary<string, RectTransform> buttons)
+         {
+-            _closureBadge.Clear();
+             _ringBadge.Clear();
+             _keyBindings = ship.Systems.All.GetKeyBindings();
+             _buttons = new List<ActionButton>();
+@@ -321,23 +319,26 @@ namespace Gui.Combat
+                 {
+                     item.gameObject.SetActive(true);
+                     var button = item.GetComponent<ActionButton>();
+-                    button.Image.sprite = _resourceLocator.GetSprite(_ship.Systems.All[_keyBindings[i].First()].ControlButtonIcon);
+-                    button.ReleaseImmediately = _keyBindings[i].Select(id => _ship.Systems.All[id]).ShouReleaseButtonImmediately();
+-                    if (_keyBindings[i].Any(id => _ship.Systems.All[id] is FourSpaceAegisDevice ||
+-                        _ship.Systems.All[id] is FourSpaceClosureDevice || _ship.Systems.All[id] is SingerSpatialRingDevice))
+-                        button.EnableDoubleTaps = false;
+-                    foreach (var id in _keyBindings[i])
++                    // Do not reorder the original key group: both input paths dispatch every entry.
++                    var group = _keyBindings[i];
++                    var primary = group[0];
++                    bool hasClosure = false;
++                    SingerSpatialRingDevice ring = null;
++                    foreach (var id in group)
+                     {
+-                        if (_ship.Systems.All[id] is FourSpaceClosureDevice closure)
+-                            _closureBadge.Bind(item,closure,null);
+-                        else if (_ship.Systems.All[id] is SingerSpatialRingDevice ring)
+-                            _ringBadge.Bind(item,null,ring);
+-                    }
+-                    if (_closureBadge.On(item) && _ringBadge.On(item))
+-                    {
+-                        _closureBadge.Arrange(true,false);
+-                        _ringBadge.Arrange(true,true);
++                        var system = ship.Systems.All[id];
++                        if (!hasClosure && system is FourSpaceClosureDevice)
++                        {
++                            primary = id;
++                            hasClosure = true;
++                        }
++                        if (system is SingerSpatialRingDevice aperture) ring = aperture;
++                        if (system is FourSpaceAegisDevice || system is FourSpaceClosureDevice || system is SingerSpatialRingDevice)
++                            button.EnableDoubleTaps = false;
+                     }
++                    button.Image.sprite = _resourceLocator.GetSprite(ship.Systems.All[primary].ControlButtonIcon);
++                    button.ReleaseImmediately = group.Select(id => ship.Systems.All[id]).ShouReleaseButtonImmediately();
++                    if (ring != null) _ringBadge.Bind(item, ring, hasClosure);
+                     _buttons.Add(button);
+                 }
+                 else
+@@ -355,7 +356,6 @@ namespace Gui.Combat
+                 return;
+             }
+ 
+-            _closureBadge.Refresh();
+             _ringBadge.Refresh();
+             bool isActive = ActiveButtons > 0;
+             if (_joystickDirection != Vector2.zero)
+@@ -388,7 +388,7 @@ namespace Gui.Combat
+ 
+                 var systems = _keyBindings[i];
+                 var minCooldown = 1.0f;
+-                var maxCooldown = 0.0f;
++                float closureCooldown = -1f;
+                 FourSpaceAegisDevice aegis = null;
+                 var countNormal = 0;
+                 for (int j = 0; j < systems.Count; ++j)
+@@ -404,11 +404,10 @@ namespace Gui.Combat
+                     var cooldown = system.Cooldown;
+                     if (cooldown < minCooldown)
+                         minCooldown = cooldown;
+-                    if (cooldown > maxCooldown)
+-                        maxCooldown = cooldown;
++                    if (closureCooldown < 0f && system is FourSpaceClosureDevice) closureCooldown = cooldown;
+                 }
+ 
+-                item.SetCooldown(countNormal > 0 ? minCooldown : 0f);
++                item.SetCooldown(closureCooldown >= 0f ? closureCooldown : countNormal > 0 ? minCooldown : 0f);
+                 var strip = item.transform.Find("Fourspace Aegis cooldown");
+                 if (aegis != null)
+                 {
+@@ -446,9 +445,6 @@ namespace Gui.Combat
+         private List<List<int>> _keyBindings;
+         private List<ActionButton> _buttons;
+ 
+-        // Each is unique per ship. A custom same-key group retains both
+-        // action callbacks and keeps both notices inside the true hit area.
+-        private readonly DeviceBadge _closureBadge = new DeviceBadge();
+         private readonly DeviceBadge _ringBadge = new DeviceBadge();
+ 
+         internal static string RingText(RingCue cue)
+@@ -476,72 +472,39 @@ namespace Gui.Combat
+             }
+         }
+ 
+-        internal static string ClosureText(ClosureCue cue)
+-        {
+-            switch (cue)
+-            {
+-                case ClosureCue.NeedLock: return "先锁敌舰";
+-                case ClosureCue.OutOfRange: return "距离过远";
+-                case ClosureCue.LowEnergy: return "能量不足";
+-                case ClosureCue.Ready: return "点击发动";
+-                case ClosureCue.Closing: return "两线收拢";
+-                case ClosureCue.Folded: return "折入一线";
+-                case ClosureCue.Strike: return "维度斩";
+-                case ClosureCue.CooldownPending: return "冷却中";
+-                default: return "暂不可用";
+-            }
+-        }
+-
+-        internal static Color ClosureColor(ClosureCue cue)
+-        {
+-            switch (cue)
+-            {
+-                case ClosureCue.Ready: return new Color(.56f,.98f,1f);
+-                case ClosureCue.Closing:
+-                case ClosureCue.Folded:
+-                case ClosureCue.Strike: return new Color(.93f,.78f,1f);
+-                case ClosureCue.CooldownPending: return new Color(.71f,.8f,.91f);
+-                default: return new Color(1f,.82f,.58f);
+-            }
+-        }
+-
+         // Status bands never intercept touch, and are reused on rebind.
+         private sealed class DeviceBadge
+         {
+-            private FourSpaceClosureDevice _closure;
+             private SingerSpatialRingDevice _ring;
+             private RectTransform _root, _control;
+             private Text _status;
+             private int _last = -1;
+ 
+-            internal bool On(RectTransform button) => _control == button && _root != null;
+ 
+             internal void Clear()
+             {
+-                _closure = null;
+                 _ring = null;
+                 _control = null;
+                 if (_root != null) _root.gameObject.SetActive(false);
+             }
+ 
+-            internal void Bind(RectTransform button, FourSpaceClosureDevice closure, SingerSpatialRingDevice ring)
++            internal void Bind(RectTransform button, SingerSpatialRingDevice ring, bool split)
+             {
+                 if (_control != null) return;
+                 if (_root == null)
+                 {
+                     var font = Resources.Load<Font>("UI/Fonts/NotoSansCJKsc-Regular");
+                     if (font == null) return;
+-                    _root = (RectTransform)new GameObject(ring != null ? "Singer aperture" : "Fourspace closure",typeof(RectTransform)).transform;
++                    _root = (RectTransform)new GameObject("Singer aperture",typeof(RectTransform)).transform;
+                     var title = Label("Title",font,.095f);
+-                    title.text = ring != null ? "空间环" : "超胞闭合";
+-                    title.color = ring != null ? new Color(1f,.87f,.5f) : new Color(.93f,.87f,1f);
++                    title.text = "空间环";
++                    title.color = new Color(1f,.87f,.5f);
+                     _status = Label("Status",font,.675f);
+                 }
+                 _control = button;
+-                _closure = closure;
+                 _ring = ring;
+                 _root.SetParent(button,false);
+-                Arrange(false,false);
++                Arrange(split,true);
+                 _root.SetAsLastSibling();
+                 _root.gameObject.SetActive(true);
+                 _last = -1;
+@@ -589,14 +552,6 @@ namespace Gui.Combat
+                     _status.text = RingText(cue);
+                     _status.color = RingColor(cue);
+                 }
+-                else if (_closure != null)
+-                {
+-                    var cue = _closure.Guidance;
+-                    if (_last == (int)cue) return;
+-                    _last = (int)cue;
+-                    _status.text = ClosureText(cue);
+-                    _status.color = ClosureColor(cue);
+-                }
+             }
+         }
+ 
+diff --git a/Assets/Scripts/Gui/StarMap/GameMenu.cs b/Assets/Scripts/Gui/StarMap/GameMenu.cs
+index 93f4094983c88865e588cf5a5217f823e2fbbc86..7cb8a6046c041b19fada8c732aa08b3729910ab7 100644
+--- a/Assets/Scripts/Gui/StarMap/GameMenu.cs
++++ b/Assets/Scripts/Gui/StarMap/GameMenu.cs
+@@ -109,6 +109,7 @@ namespace Gui.StarMap
+             CreateRelationsButton();
+             CreateCaptainButton();
+             CreateStorylineButton();
++            CreateAtlasButton();
+             HidePremiumBuyButton();
+             _messenger.AddListener<int>(EventType.PlayerPositionChanged, OnPlayerPositionChanged);
+             _messenger.AddListener<ViewMode>(EventType.ViewModeChanged, OnMapStateChanged);
+@@ -121,6 +122,56 @@ namespace Gui.StarMap
+             OnFiltersChanged();
+         }
+ 
++        // One deck key, independent of the inventory and the current map scale.
++        private Button _atlasKey;
++        private bool _atlasOwner;
++        private static int _atlasReleasedFrame = -1;
++        internal static bool AtlasOwnsMap =>
++            global::Gui.ComponentList.EquipmentAtlas.IsOpen || Time.frameCount == _atlasReleasedFrame;
++
++        private void CreateAtlasButton()
++        {
++            if (_atlasKey) return;
++            var node = new GameObject("ThreeBodyAtlasButton", typeof(RectTransform), typeof(CanvasRenderer),
++                typeof(Image), typeof(Button), typeof(LayoutElement));
++            node.layer = gameObject.layer;
++            node.transform.SetParent(transform, false);
++            var slot = node.GetComponent<LayoutElement>();
++            slot.minWidth = 104; slot.preferredWidth = 136; slot.preferredHeight = 108;
++            var skin = node.GetComponent<Image>();
++            skin.color = ThreeBodyUiPalette.Button;
++            _atlasKey = node.GetComponent<Button>();
++            _atlasKey.targetGraphic = skin;
++            _atlasKey.onClick.AddListener(OpenAtlas);
++        }
++
++        private void OpenAtlas()
++        {
++            if (_atlasOwner || AtlasOwnsMap || !_atlasKey || !_atlasKey.IsInteractable()) return;
++            _atlasOwner = true;
++            try
++            {
++                var sample = _atlasKey.GetComponentInChildren<Text>(true);
++                global::Gui.ComponentList.EquipmentAtlas.Open(_atlasKey.transform, _database, LeaveAtlas, sample, _localization);
++            }
++            finally
++            {
++                if (_atlasOwner && !global::Gui.ComponentList.EquipmentAtlas.IsOpen) LeaveAtlas();
++            }
++        }
++
++        private void LeaveAtlas()
++        {
++            _atlasOwner = false;
++            // Ignore the pointer-up and wheel events still queued on the closing frame.
++            _atlasReleasedFrame = Time.frameCount;
++        }
++
++        private void OnDisable()
++        {
++            if (_atlasOwner) global::Gui.ComponentList.EquipmentAtlas.Close();
++        }
++
+         private void CreateRelationsButton()
+         {
+             if (transform.Find("Preview5RelationsButton") != null) return;
+diff --git a/Assets/Scripts/Legacy/GUI/ViewModel/StarMap/MapNavigationPanelViewModel.cs b/Assets/Scripts/Legacy/GUI/ViewModel/StarMap/MapNavigationPanelViewModel.cs
+index 45f1587721bf28fdd2260fa7479da5354ed2fb0f..df2eb4ec9df9382da17084249b594e2479db0c48 100644
+--- a/Assets/Scripts/Legacy/GUI/ViewModel/StarMap/MapNavigationPanelViewModel.cs
++++ b/Assets/Scripts/Legacy/GUI/ViewModel/StarMap/MapNavigationPanelViewModel.cs
+@@ -1,174 +1,174 @@
+-using System;
+-using System.Collections.Generic;
+-using UnityEngine;
+-using UnityEngine.EventSystems;
+-using UnityEngine.Events;
+-
+-namespace ViewModel
+-{
+-    public class MapNavigationPanelViewModel :
+-        MonoBehaviour,
+-        IEventSystemHandler,
+-        IPointerClickHandler,
+-        IDragHandler,
+-        IBeginDragHandler,
+-        IEndDragHandler,
+-        IScrollHandler
+-    {
+-        [Range(0f,1f)][SerializeField] private float _mouseScrollSensibility = 0.1f;
+-
+-        [SerializeField] private UnityEvent<Vector2> _mapMoved = new();
+-        public UnityEvent<Vector2> _clicked = new();
++using System;
++using System.Collections.Generic;
++using UnityEngine;
++using UnityEngine.EventSystems;
++using UnityEngine.Events;
++
++namespace ViewModel
++{
++    public class MapNavigationPanelViewModel :
++        MonoBehaviour,
++        IEventSystemHandler,
++        IPointerClickHandler,
++        IDragHandler,
++        IBeginDragHandler,
++        IEndDragHandler,
++        IScrollHandler
++    {
++        [Range(0f,1f)][SerializeField] private float _mouseScrollSensibility = 0.1f;
++
++        [SerializeField] private UnityEvent<Vector2> _mapMoved = new();
++        public UnityEvent<Vector2> _clicked = new();
+         public UnityEvent<float> _mapZoomed = new();
+ 
+-        private Dictionary<int, Vector2> _touches = new Dictionary<int, Vector2>();
+-        private float _touchZoomDistance;
+-        private Vector2 _speed;
+-        private Vector2 _currentPosition;
+-        private CanvasGroup _canvasGroup;
+-
+-        private bool Interactable => isActiveAndEnabled && (!_canvasGroup || _canvasGroup.interactable);
+-
+-        public void OnPointerClick(PointerEventData data)
+-        {
+-            if (!Interactable)
+-                return;
+-
+-            var camera = Camera.main;
+-            if (!data.dragging && camera)
+-                _clicked.Invoke(camera.ScreenToWorldPoint(data.position));
+-        }
+-
+-        public void OnDrag(PointerEventData data)
+-        {
+-            // Unity may continue delivering the old drag after a modal closes.
+-            // A move must not resurrect a pointer that lost ownership.
+-            if (Interactable && _touches.ContainsKey(data.pointerId))
+-                _touches[data.pointerId] = data.position;
+-        }
+-
+-        public void OnBeginDrag(PointerEventData data)
++        private Dictionary<int, Vector2> _touches = new Dictionary<int, Vector2>();
++        private float _touchZoomDistance;
++        private Vector2 _speed;
++        private Vector2 _currentPosition;
++        private CanvasGroup _canvasGroup;
++
++        private bool Interactable => !global::Gui.StarMap.GameMenu.AtlasOwnsMap && isActiveAndEnabled && (!_canvasGroup || _canvasGroup.interactable);
++
++        public void OnPointerClick(PointerEventData data)
++        {
++            if (!Interactable)
++                return;
++
++            var camera = Camera.main;
++            if (!data.dragging && camera)
++                _clicked.Invoke(camera.ScreenToWorldPoint(data.position));
++        }
++
++        public void OnDrag(PointerEventData data)
++        {
++            // Unity may continue delivering the old drag after a modal closes.
++            // A move must not resurrect a pointer that lost ownership.
++            if (Interactable && _touches.ContainsKey(data.pointerId))
++                _touches[data.pointerId] = data.position;
++        }
++
++        public void OnBeginDrag(PointerEventData data)
++        {
++            if (!Interactable) return;
++            _touches[data.pointerId] = data.position;
++            _currentPosition = AveragePosition;
++            _touchZoomDistance = 0;
++
++            //Debug.LogWarning("OnBeginDrag: " + data.pointerId + " / " + string.Join(",", _touches));
++        }
++
++        public void OnEndDrag(PointerEventData data)
++        {
++            if (!_touches.Remove(data.pointerId)) return;
++            _currentPosition = AveragePosition;
++            _touchZoomDistance = 0;
++
++            //Debug.LogWarning("OnEndDrag: " + data.pointerId + " / " + string.Join(",", _touches));
++        }
++
++        public void OnScroll(PointerEventData data)
++        {
++            if (!Interactable) return;
++            UpdateZoom(-_mouseScrollSensibility * (data.scrollDelta.y + data.scrollDelta.x));
++        }
++
++        public void OnWindowActivated(bool active)
+         {
+-            if (!Interactable) return;
+-            _touches[data.pointerId] = data.position;
+-            _currentPosition = AveragePosition;
+-            _touchZoomDistance = 0;
+-
+-            //Debug.LogWarning("OnBeginDrag: " + data.pointerId + " / " + string.Join(",", _touches));
+-        }
+-
+-        public void OnEndDrag(PointerEventData data)
+-        {
+-            if (!_touches.Remove(data.pointerId)) return;
+-            _currentPosition = AveragePosition;
+-            _touchZoomDistance = 0;
+-
+-            //Debug.LogWarning("OnEndDrag: " + data.pointerId + " / " + string.Join(",", _touches));
+-        }
+-
+-        public void OnScroll(PointerEventData data)
+-        {
+-            if (!Interactable) return;
+-            UpdateZoom(-_mouseScrollSensibility * (data.scrollDelta.y + data.scrollDelta.x));
+-        }
+-
+-        public void OnWindowActivated(bool active)
+-        {
+-            ResetGesture();
+-        }
+-
+-        private void OnDisable() => ResetGesture();
+-        private void OnApplicationFocus(bool focused) { if (!focused) ResetGesture(); }
+-        private void OnApplicationPause(bool paused) { if (paused) ResetGesture(); }
+-
+-        private void ResetGesture()
+-        {
+-            _touches.Clear();
+-            _currentPosition = Vector2.zero;
+-            _speed = Vector2.zero;
+-            _touchZoomDistance = 0;
+-        }
+-
+-        private Vector2 AveragePosition
+-        {
+-            get
+-            {
+-                Vector2 position = Vector2.zero;
+-                var count = _touches.Count;
+-                if (count > 0)
+-                {
+-                    foreach (var item in _touches.Values)
+-                        position += item;
+-                    position /= _touches.Count;
+-                }
+-
+-                return position;
+-            }
+-        }
+-
+-        private void Awake()
+-        {
+-            _canvasGroup = GetComponent<CanvasGroup>();
+-        }
+-
+-        private void Update()
+-        {
+-            if (!Interactable)
+-            {
+-                if (_touches.Count != 0 || _speed != Vector2.zero) ResetGesture();
+-                return;
+-            }
+-            // A delayed frame should stop inertia, never reverse it.
+-            _speed *= Mathf.Max(0f, 1f - Time.deltaTime * 5f);
+-
+-            var count = _touches.Count;
+-            if (count > 0)
+-            {
+-                var camera = Camera.main;
+-                if (!camera) { ResetGesture(); return; }
+-                var lastPosition = _currentPosition;
+-                _currentPosition = AveragePosition;
+-                var delta = (Vector2) camera.ScreenToWorldPoint(_currentPosition) -
+-                            (Vector2) camera.ScreenToWorldPoint(lastPosition);
+-                _mapMoved.Invoke(delta);
+-                if (_touches.Count != count || !camera || !Interactable) return;
+-                var deltaTime = Mathf.Max(0.01f, Time.deltaTime);
+-                _speed = _speed*0.9f + 0.2f*delta/deltaTime;
+-
+-                var speedLimit = camera.orthographicSize*10;
+-                _speed.x = Mathf.Clamp(_speed.x, -speedLimit, speedLimit);
+-                _speed.y = Mathf.Clamp(_speed.y, -speedLimit, speedLimit);
+-
+-                if (count > 1)
+-                {
+-                    var lastDistance = _touchZoomDistance;
+-                    float total = 0f;
+-                    foreach (var point in _touches.Values)
+-                        total += Vector2.Distance(point, _currentPosition);
+-                    _touchZoomDistance = total / count;
+-                    if (lastDistance > 0.001f)
+-                        UpdateZoom(1f - _touchZoomDistance/lastDistance);
+-                }
+-            }
+-            else if (_speed.magnitude > 0.1f)
+-            {
+-                _mapMoved.Invoke(_speed*Time.deltaTime);
+-            }
+-
+-            //_timeLeft -= Time.unscaledDeltaTime;
+-            //if (_timeLeft < 0)
+-            //{
+-            //    if (Mathf.Abs(_zoom) > 0.001f)
+-            //        _mapZoomed.Invoke(1f + _zoom*_zoomSpeed);
+-
+-            //    _timeLeft = _zoomCooldown;
+-            //    _zoom *= 1 - _zoomSpeed;
+-            //}
+-        }
+-
++            ResetGesture();
++        }
++
++        private void OnDisable() => ResetGesture();
++        private void OnApplicationFocus(bool focused) { if (!focused) ResetGesture(); }
++        private void OnApplicationPause(bool paused) { if (paused) ResetGesture(); }
++
++        private void ResetGesture()
++        {
++            _touches.Clear();
++            _currentPosition = Vector2.zero;
++            _speed = Vector2.zero;
++            _touchZoomDistance = 0;
++        }
++
++        private Vector2 AveragePosition
++        {
++            get
++            {
++                Vector2 position = Vector2.zero;
++                var count = _touches.Count;
++                if (count > 0)
++                {
++                    foreach (var item in _touches.Values)
++                        position += item;
++                    position /= _touches.Count;
++                }
++
++                return position;
++            }
++        }
++
++        private void Awake()
++        {
++            _canvasGroup = GetComponent<CanvasGroup>();
++        }
++
++        private void Update()
++        {
++            if (!Interactable)
++            {
++                if (_touches.Count != 0 || _speed != Vector2.zero) ResetGesture();
++                return;
++            }
++            // A delayed frame should stop inertia, never reverse it.
++            _speed *= Mathf.Max(0f, 1f - Time.deltaTime * 5f);
++
++            var count = _touches.Count;
++            if (count > 0)
++            {
++                var camera = Camera.main;
++                if (!camera) { ResetGesture(); return; }
++                var lastPosition = _currentPosition;
++                _currentPosition = AveragePosition;
++                var delta = (Vector2) camera.ScreenToWorldPoint(_currentPosition) -
++                            (Vector2) camera.ScreenToWorldPoint(lastPosition);
++                _mapMoved.Invoke(delta);
++                if (_touches.Count != count || !camera || !Interactable) return;
++                var deltaTime = Mathf.Max(0.01f, Time.deltaTime);
++                _speed = _speed*0.9f + 0.2f*delta/deltaTime;
++
++                var speedLimit = camera.orthographicSize*10;
++                _speed.x = Mathf.Clamp(_speed.x, -speedLimit, speedLimit);
++                _speed.y = Mathf.Clamp(_speed.y, -speedLimit, speedLimit);
++
++                if (count > 1)
++                {
++                    var lastDistance = _touchZoomDistance;
++                    float total = 0f;
++                    foreach (var point in _touches.Values)
++                        total += Vector2.Distance(point, _currentPosition);
++                    _touchZoomDistance = total / count;
++                    if (lastDistance > 0.001f)
++                        UpdateZoom(1f - _touchZoomDistance/lastDistance);
++                }
++            }
++            else if (_speed.magnitude > 0.1f)
++            {
++                _mapMoved.Invoke(_speed*Time.deltaTime);
++            }
++
++            //_timeLeft -= Time.unscaledDeltaTime;
++            //if (_timeLeft < 0)
++            //{
++            //    if (Mathf.Abs(_zoom) > 0.001f)
++            //        _mapZoomed.Invoke(1f + _zoom*_zoomSpeed);
++
++            //    _timeLeft = _zoomCooldown;
++            //    _zoom *= 1 - _zoomSpeed;
++            //}
++        }
++
+         private void UpdateZoom(float zoom)
+         {
+             _mapZoomed.Invoke(1f + zoom);
+-        }
+-    }
+-}
++        }
++    }
++}
+diff --git a/Assets/Scripts/Legacy/Map/MapNavigator.cs b/Assets/Scripts/Legacy/Map/MapNavigator.cs
+index c0e8d441503d03582d9cca2fd06d81911e2bd55a..cf111821f2227899e8a2022b93c8852f130af7fe 100644
+--- a/Assets/Scripts/Legacy/Map/MapNavigator.cs
++++ b/Assets/Scripts/Legacy/Map/MapNavigator.cs
+@@ -21,6 +21,7 @@ namespace Map
+ 
+         private void Update()
+         {
++            if (global::Gui.StarMap.GameMenu.AtlasOwnsMap) return;
+             if (_cooldown > 0)
+             {
+                 _cooldown -= Time.deltaTime;
+@@ -59,6 +60,7 @@ namespace Map
+ 
+         public void OnMove(Vector2 offset)
+         {
++            if (global::Gui.StarMap.GameMenu.AtlasOwnsMap) return;
+             _position += offset;
+             _cooldown = _cooldownTime;
+             UpdatePosition();
+diff --git a/Assets/Scripts/Legacy/Map/MapScaler.cs b/Assets/Scripts/Legacy/Map/MapScaler.cs
+index ffc5723f929af008f79722abc419ec0b43d3f7a4..a0528abe871a3ea65c2a5941514356668aa2cbc0 100644
+--- a/Assets/Scripts/Legacy/Map/MapScaler.cs
++++ b/Assets/Scripts/Legacy/Map/MapScaler.cs
+@@ -60,14 +60,14 @@ namespace Map
+             if (_galaxyZoomMax < _galaxyZoomMin) _galaxyZoomMax = _galaxyZoomMin;
+         }
+ 
+-        private void Awake()
+-        {
+-            _starZoomMax *= 3f;
+-            _mapZoomMax *= 3f;
+-            _galaxyZoomMin *= 3f;
+-            _galaxyZoomMax *= 4f;
+-            _camera = GetComponent<Camera>();
+-        }
++        private void Awake()
++        {
++            _starZoomMax *= 3f;
++            _mapZoomMax *= 3f;
++            _galaxyZoomMin *= 3f;
++            _galaxyZoomMax *= 4f;
++            _camera = GetComponent<Camera>();
++        }
+ 
+         private void OnDisable()
+         {
+@@ -90,6 +90,7 @@ namespace Map
+ 
+         private void Update()
+         {
++            if (global::Gui.StarMap.GameMenu.AtlasOwnsMap) return;
+             var cameraZoom = _camera.orthographicSize;
+             if (Mathf.Abs(cameraZoom - Zoom) < _zoomMinDelta) return;
+ 
+@@ -117,6 +118,7 @@ namespace Map
+ 
+         public void OnZoom(float scale)
+         {
++            if (global::Gui.StarMap.GameMenu.AtlasOwnsMap) return;
+             Zoom = Mathf.Clamp(Zoom * scale, ZoomMin, ZoomMax);
+             var force = scale - 1f;
+ 

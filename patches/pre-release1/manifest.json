@@ -1,0 +1,156 @@
+{
+  "from": 140103,
+  "to": 140104,
+  "from_source": "73c0f7e6b01cc56a84b9891a195b795ceb14f2bfa2dc4e8df3d74c33c6f3f79f",
+  "to_source": "cfde82840979ca3173ac594c3ccf6a24e1e8703126724503cc72f59cbb9aeb0f",
+  "base_apk": "f00535b3578cbd0c657346a4e9dac5ec7f4ffb01ae805ed75825c65b867152d3",
+  "files": {
+    "Assets/Modules/BattleSimulator/Scripts/Combat/AI/RtsBattle.cs": {
+      "after": "42835d4a5157ab8c020138d963bb81f37d141bfe9d3f6d944f9adc29d76755cc",
+      "before": "1e239b95939b33f01c71255541ee41e970699aa81a6063ab3b39ef1d60ba71ec",
+      "rollback": "restore"
+    },
+    "Assets/Modules/BattleSimulator/Scripts/Combat/Collision/Behaviour/Action/ReturnerWeaponActions.cs": {
+      "after": "cf6e7ecec0e51caf904bbbc78c84b4228a8fc4b0d5703148e8c4ff00cd239587",
+      "before": "fc66e72ce092aad3e9d892255747dc5f82f01328f0fa558929b131be4617698d",
+      "rollback": "restore"
+    },
+    "Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/OrangeDoctrine.cs": {
+      "after": "e71fa33f3b859b52b5daefdace89ce4eeac86f6e59c0c72b38811b68e8ee8f6a",
+      "before": "4bc340b2b07d18dfe9318eb96224dbe323a5ae428ec438511492723e8c1442b6",
+      "rollback": "restore"
+    },
+    "Assets/Modules/BattleSimulator/Scripts/Combat/Component/Stats/ShipStats.cs": {
+      "after": "af7f613407e425a61e239ea02f66a521964c8fb167a7556b0d246b8592c508a5",
+      "before": "696ab3897edcd9c502d5ecebabc4bce7ef4974179110f34b971827a054bcdf0e",
+      "rollback": "restore"
+    },
+    "Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceAegisDevice.cs": {
+      "after": "ea76039571b2766a859726c983c8fe1ad7250c186ddffac23e01c86dedffaaa8",
+      "before": "ee0ec8d0324684121bb4d0cb8c7967c68ac378acdd1775a16e49c6c3c623fbdd",
+      "rollback": "restore"
+    },
+    "Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/FourSpaceClosureDevice.cs": {
+      "after": "8c9564bf9d956b77c71834d78a762ecb35699696bb4ed5b85f4c7a36c74c6b18",
+      "before": "7452d2560bcaf2e1e71cc5bebb2fb34c2e993ff5e0e0c2bef00d0713cae780f0",
+      "rollback": "restore"
+    },
+    "Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/SmallUniverseEntranceDevice.cs": {
+      "after": "184582317b9188b6295a0665fee1def17f1de9c5941e61b210cc3fc0014e0aa4",
+      "before": "34fb68c47875466a0acf704a945ae54c12637a26f65cdcd83a1edc0ddbdfe0b6",
+      "rollback": "restore"
+    },
+    "Assets/Modules/BattleSimulator/Scripts/Combat/Component/Systems/Devices/TimeRiftField.cs": {
+      "after": "b69e34e9bd4f98ca4a16bce28b956ef5718ab9f091833e2d1dcf8dddd8e13e3c",
+      "before": "031e61a1ddc3c3663599e9c7d6e5ffce338b2c36ec807880d2f509e01fd4697d",
+      "rollback": "restore"
+    },
+    "Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/OrbitLight.cs": {
+      "after": "92888aea696c4fe792998bbe70ab45126b45d39fb9962aafc356cc82afc3d187",
+      "before": "34dc16e5f146e4fc699bab66fb0ad6dbf4783f2713ec8967e025e07d2d6d3763",
+      "rollback": "restore"
+    },
+    "Assets/Modules/BattleSimulator/Scripts/Combat/Unit/Ship/Effects/SectionEcho.cs": {
+      "after": "c29c3ee1faf9d25f9c66b22d295dacbb730b49d5df249d0dfa451b39e4c4e756",
+      "before": "aeb3cd85f790894e9a28d8bfe6bcedb4509f09459c5f74c9d24f5e4767ad5298",
+      "rollback": "restore"
+    },
+    "Assets/Modules/Database/Resources/Database/Device/EdgeFirewallCollapse.json": {
+      "after": "e3968199520df9badb741b2771536ceb29d0f2ff32c09e185682633aae6232c9",
+      "before": "f6c1d12d81a4b5d3fc786b53ab4575fe962dbf01d62108d760d5c08576d0c674",
+      "rollback": "restore"
+    },
+    "Assets/Modules/Database/Resources/Database/Device/FourSpaceClosure.json": {
+      "after": "613943f35d9d61941e88608e65fe47c4ca1edf6d2a9263fbc5839bf11d60b126",
+      "before": "e030ca8229bf15b5058e0f8c5caa26416065954f318fe2cc5a7f7b3a068f136a",
+      "rollback": "restore"
+    },
+    "Assets/Modules/Database/Resources/Database/Device/TimeRiftGenerator.json": {
+      "after": "006476393197c0dee495d226bcbf0ab5017acf1dfb5fb6258306785a04e9e628",
+      "before": "ebda75de963db94fd198bd9f513459d72c3ee3f312e3ffd56e81339af8a9b688",
+      "rollback": "restore"
+    },
+    "Assets/Modules/Database/Resources/Database/Ship/Builds/WanNianFengXue.json": {
+      "after": "9b58a68f9a56bb1800c12f40e3717120a6319e630d0665d49de659247f4c60cb",
+      "before": "0098455a615d869a76ce9433be2601c26bebcbda7b4f40f67b0499e132abe3b3",
+      "rollback": "restore"
+    },
+    "Assets/Modules/ShipConstructor/Scripts/Builder/ShipBuilder.cs": {
+      "after": "a58a2931487cd5438a72873b28ec80e67f7b30b788d15e14b27b0417ff2b8c55",
+      "before": "9a3ec651d0e2cfa8c0c689dab870b0a815fb77192673c59d48f49f514815d57f",
+      "rollback": "restore"
+    },
+    "Assets/Modules/ShipConstructor/Scripts/CivilizationTier.cs": {
+      "after": "98ca105d52fe69e1bf0242a4dbd13d188980429100f72c90c04c4062f5168ae3",
+      "before": "d0f992aeb12f5ecd17dcfb421e99aac42378acf5d80ccde64f9947fae12ee2e4",
+      "rollback": "restore"
+    },
+    "Assets/Modules/ShipConstructor/Scripts/Model/ShipStatsCalculator.cs": {
+      "after": "0915f6b4547cafadd51aa8b84e4d7d1f26119a75a1cb3ea4c51bffcc01f07bd4",
+      "before": "a96cdab930039c1c883dc6ae77b8daee5c709e6cf2669dd6b4721870c714ff46",
+      "rollback": "restore"
+    },
+    "Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentAtlasWindow.cs": {
+      "after": "d7bd97beaa11be34a54ced3f4d9fe587685604ef478a714a6c07366fb9dc3363",
+      "before": null,
+      "rollback": "remove_only_if_unchanged"
+    },
+    "Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentAtlasWindow.cs.meta": {
+      "after": "69417d257a11c7115834a62716567eac337329bad6793849ba7239cb0cfa3b88",
+      "before": null,
+      "rollback": "remove_only_if_unchanged"
+    },
+    "Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentBook.cs": {
+      "after": "9b33af8ba9eadce1987a37a924d28d6c7fe2ef98e29b812389d6fc78cfecd887",
+      "before": "f6bdfce5d05ba8166592764072ce58973af7cbf50b630f3f8adbb58a7dbdaaf3",
+      "rollback": "restore"
+    },
+    "Assets/ModulesShared/Gui/Scripts/ComponentList/EquipmentCatalog.cs": {
+      "after": "0966536fd00a288f1f7d99c815222a12660d1baabbd432ad267e12c0054fd224",
+      "before": "3fc49d963f67f778a33d5aeabcaeb5576139e793e2b7170ddcf7d942b62f8754",
+      "rollback": "restore"
+    },
+    "Assets/ModulesShared/Gui/Scripts/Core/GuiManager.cs": {
+      "after": "bc321bb6f8e5d53fa35ee9b4aad0d661a72170d46c57ab65dc5c808e033019f8",
+      "before": "4adb7fdfc049b31111352927a9b26ddaf8d3e642094a4ba7431a5616b8393b3d",
+      "rollback": "restore"
+    },
+    "Assets/ReUI/Runtime/ReUIWorldDeck.cs": {
+      "after": "9a3c8905f07af249c22a96145593cff0d1835261d3fabcf2283ae1ea519a8f98",
+      "before": "5d49159f60c8e99e37b90a3d4259b2a4859b0dc9c2007d0bc7637f5c20a01d4d",
+      "rollback": "restore"
+    },
+    "Assets/Scripts/Gui/Combat/RtsCombatPanel.cs": {
+      "after": "8144aa2eb088e7592aacd89173d3e35c0604fa71a98239b3e3f2e979d2f7df5c",
+      "before": "fdf19721912eff957cfcd3763e08d1e993c643178dcbf11557169213c6bd754f",
+      "rollback": "restore"
+    },
+    "Assets/Scripts/Gui/Combat/ShipControlsPanel.cs": {
+      "after": "dea12f429f180733518452d428b593c26c74c432b1a18888f8d8c69450137a23",
+      "before": "822f9292223b64097a48758f03d6ea7928359adff7c6deeca9bd5c0e63edd9a4",
+      "rollback": "restore"
+    },
+    "Assets/Scripts/Gui/StarMap/GameMenu.cs": {
+      "after": "c723e09488572c01317dd7ed0a7fb05bcb9910d69d5b0bee5441c590bd4413df",
+      "before": "a9e061a724268c032cc9b0881e726a957f866e7f151063d6a3159ec761d6b988",
+      "rollback": "restore"
+    },
+    "Assets/Scripts/Legacy/GUI/ViewModel/StarMap/MapNavigationPanelViewModel.cs": {
+      "after": "340d021f091e3240e8c8620fa72fd3e57b2d29514b9e884fa9b54876361d47f1",
+      "before": "1969369f71e8a782fe3ce0b62db799998e1500ec50fa31d2e27cb8c259719e02",
+      "rollback": "restore"
+    },
+    "Assets/Scripts/Legacy/Map/MapNavigator.cs": {
+      "after": "f368f531bb36e1cb86fd3d3a9c330da5c92b7c4e469afe29a2591c1aff18e030",
+      "before": "d2b1b932b72a0416c81d86cb2c76a1659c5c04a23dce4bbf0092402359851c65",
+      "rollback": "restore"
+    },
+    "Assets/Scripts/Legacy/Map/MapScaler.cs": {
+      "after": "7cd68642da725a38cab5b504ef4a2df4519164a055fdddc2ff5d8e239b1b2cfe",
+      "before": "760c1da79b9a39af64c1106fb070469ba9b974132b4ef7426f30265e9e2d9c62",
+      "rollback": "restore"
+    }
+  },
+  "patch_sha256": "99c638aaf34ca18d0604ec482038d165d7e212f2d10ce39acd4417175e2d8426",
+  "verification": "git apply --check and exact forward hashes for all 29 listed paths on the expected editorial baseline; not for older repository tags."
+}
