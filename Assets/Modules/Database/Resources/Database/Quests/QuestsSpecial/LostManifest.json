@@ -1,0 +1,10 @@
+{
+  "ItemType": 15,
+  "Id": 207,
+  "Name": "$Quest_LostManifest",
+  "QuestType": 2,
+  "StartCondition": 0,
+  "Nodes": [
+    { "Id": 900, "Type": 40 }
+  ]
+}

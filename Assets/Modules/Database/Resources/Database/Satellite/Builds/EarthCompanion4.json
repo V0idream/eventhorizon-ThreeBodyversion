@@ -1,0 +1,15 @@
+{
+  "ItemType": 9,
+  "Id": 963,
+  "SatelliteId": 963,
+  "DifficultyClass": 6,
+  "Components": [
+    {
+      "ComponentId": 1043,
+      "X": 0,
+      "Y": 0,
+      "BarrelId": -1,
+      "KeyBinding": 5
+    }
+  ]
+}

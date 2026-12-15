@@ -1,0 +1,15 @@
+{
+  "ItemType": 2,
+  "Id": 925,
+  "DeviceClass": 4,
+  "EnergyConsumption": 28000,
+  "PassiveEnergyConsumption": 12,
+  "ScaleEnergyWithShipSize": false,
+  "Power": 280000,
+  "Size": 22,
+  "Cooldown": 20,
+  "ActivationType": 1,
+  "Color": "#CAADFFFF",
+  "ControlButtonIcon": "controls_four_space_closure",
+  "Range": 108
+}

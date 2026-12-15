@@ -1,0 +1,85 @@
+Audio / sound effects · Kenney
+================================
+56 mono gameplay cues were adapted for this version using only audio recordings
+from Kenney's CC0 packs identified below. Editing includes layering, retiming,
+pitch and timbre changes, transitions, reverberation, loop edits and mastering.
+This notice concerns these SFX, not the soundtrack, voice, code or game artwork.
+No affiliation with or endorsement by Kenney is implied.
+
+Source recordings: Kenney (https://kenney.nl/)
+Creative Commons Zero 1.0 Universal (CC0-1.0)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Sci-Fi Sounds (1.0) · 52 source clips
+https://kenney.nl/assets/sci-fi-sounds
+Official archive SHA-256: 119340f351a5098ad814f78719438c0da355a9ce8a4c8a3af6a8d48aa3d49e04
+
+Interface Sounds (1.0) · 14 source clips
+https://kenney.nl/assets/interface-sounds
+Official archive SHA-256: f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232
+
+Digital Audio · 22 source clips
+https://kenney.nl/assets/digital-audio
+Official archive SHA-256: 24e6ce28b76a6d8c89cff4d331e0965ff5c3de8a73c612028e9d363cc64e4f06
+
+Impact Sounds (1.0) · 15 source clips
+https://kenney.nl/assets/impact-sounds
+Official archive SHA-256: 029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8
+
+Game cues and the source packs used (S=Sci-Fi, U=Interface, D=Digital, I=Impact):
+  alarm · U:confirmation_004, U:error_003, U:error_004
+  alarm2 · D:threeTone1, U:confirmation_001, U:confirmation_002, U:confirmation_004
+  buy · U:confirmation_001, U:confirmation_002, U:confirmation_003, U:select_003
+  engine · S:engineCircular_000, S:spaceEngineLow_000, S:spaceEngineLow_004
+  explosion_01 · S:explosionCrunch_000, S:explosionCrunch_002, S:explosionCrunch_003, S:lowFrequency_explosion_000, S:spaceEngineLarge_002, S:spaceEngineLarge_004, S:thrusterFire_001
+  explosion_02 · S:explosionCrunch_000, S:impactMetal_004, S:lowFrequency_explosion_001
+  explosion_03 · S:explosionCrunch_001, S:impactMetal_000
+  explosion_04 · S:explosionCrunch_002, S:lowFrequency_explosion_000, S:spaceEngineLarge_001
+  explosion_05 · S:explosionCrunch_002, S:explosionCrunch_003
+  explosion_06 · S:explosionCrunch_001, S:lowFrequency_explosion_001, S:thrusterFire_004
+  explosion_08 · I:impactPlate_heavy_000, S:explosionCrunch_001, S:impactMetal_004
+  explosion_09 · S:explosionCrunch_002, S:explosionCrunch_004, S:thrusterFire_001
+  explosion_10 · S:explosionCrunch_000, S:impactMetal_003
+  flux_01 · S:forceField_000, S:forceField_001, S:forceField_004
+  flux_02 · D:phaseJump1, S:forceField_001
+  flux_03 · D:phaserUp3, S:forceField_001, S:forceField_002
+  flux_04 · D:phaserDown2, S:forceField_002, S:forceField_003
+  flux_05 · D:phaserUp1, S:forceField_000, S:forceField_003
+  flux_06 · S:engineCircular_001, S:forceField_002, S:forceField_004
+  hit_01 · I:impactMetal_light_000, S:impactMetal_000, S:spaceEngineLarge_001
+  hit_02 · I:impactMetal_light_001, I:impactPlate_light_000
+  hit_03 · I:impactMetal_heavy_000, I:impactMetal_light_001, I:impactPlate_heavy_001
+  hit_04 · I:impactMetal_light_003, S:thrusterFire_001, S:thrusterFire_004, U:confirmation_004, U:select_001
+  hit_05 · I:impactPlate_light_001, U:tick_001
+  hit_06 · I:impactMetal_light_002, I:impactPlate_light_003
+  hit_07 · I:impactTin_medium_001, S:engineCircular_004, S:impactMetal_001
+  hit_08 · I:impactMetal_light_002, I:impactPlate_light_000, U:switch_004
+  hit_09 · I:impactMetal_heavy_002, I:impactPlate_heavy_003, S:lowFrequency_explosion_001
+  hit_10 · I:impactMetal_light_004, S:impactMetal_004
+  hit_11 · U:click_002, U:confirmation_001
+  launch_01 · S:engineCircular_000, S:engineCircular_003, S:thrusterFire_003
+  launch_02 · D:phaseJump3, S:spaceEngineSmall_000, S:thrusterFire_000
+  launch_03 · D:phaserUp5, S:spaceEngineLarge_000, S:thrusterFire_001
+  launch_04 · S:spaceEngineSmall_001, S:thrusterFire_000, S:thrusterFire_003
+  launch_05 · S:impactMetal_002, S:spaceEngine_002, S:thrusterFire_002
+  launch_06 · D:phaseJump4, S:spaceEngine_000, U:glitch_002
+  launch_07 · D:phaserUp1, S:spaceEngineSmall_002, S:thrusterFire_002
+  launch_08 · D:phaserDown2, S:engineCircular_002, S:spaceEngineSmall_003, S:thrusterFire_004
+  launch_09 · D:phaserUp2, U:confirmation_001
+  repair · I:impactMetal_light_004, S:engineCircular_003, U:switch_002, U:switch_004, U:toggle_002
+  scrap · I:impactMetal_light_003, I:impactPlate_light_002, S:thrusterFire_004, U:switch_004, U:toggle_002
+  shot_01 · S:laserLarge_004, S:spaceEngineSmall_000, S:thrusterFire_003
+  shot_02 · D:laser3, S:laserSmall_000, S:thrusterFire_000
+  shot_03 · D:laser5, S:laserLarge_000
+  shot_04 · D:laser2, S:laserSmall_001, S:spaceEngineSmall_003
+  shot_05 · D:phaserDown1, S:laserLarge_001
+  shot_06 · D:phaseJump2, D:phaserUp4, S:forceField_002, S:spaceEngineLarge_001, S:thrusterFire_001, S:thrusterFire_002, U:confirmation_004
+  shot_07 · D:laser6, S:laserLarge_001
+  shot_08 · D:laser4, S:laserRetro_001
+  shot_09 · D:zap2, S:laserSmall_002, S:thrusterFire_000
+  shot_10 · S:laserLarge_002, S:spaceEngine_002
+  shot_11 · S:laserSmall_003, S:thrusterFire_002
+  shot_12 · D:laser7, S:laserSmall_004, S:thrusterFire_004
+  shot_13 · D:laser9, S:laserLarge_003
+  shot_14 · D:laser8, S:engineCircular_003, S:laserLarge_004, U:confirmation_001
+  shot_15 · D:zap1, S:laserRetro_004, S:spaceEngineLow_003

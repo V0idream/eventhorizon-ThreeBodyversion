@@ -1,0 +1,205 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!687078895 &4343727234628468602
+SpriteAtlas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Satellites
+  m_EditorData:
+    serializedVersion: 2
+    textureSettings:
+      serializedVersion: 2
+      anisoLevel: 1
+      compressionQuality: 50
+      maxTextureSize: 2048
+      textureCompression: 0
+      filterMode: 1
+      generateMipMaps: 1
+      readable: 0
+      crunchedCompression: 0
+      sRGB: 1
+    platformSettings:
+    - serializedVersion: 4
+      m_BuildTarget: DefaultTexturePlatform
+      m_MaxTextureSize: 2048
+      m_ResizeAlgorithm: 0
+      m_TextureFormat: -1
+      m_TextureCompression: 1
+      m_CompressionQuality: 100
+      m_CrunchedCompression: 1
+      m_AllowsAlphaSplitting: 0
+      m_Overridden: 0
+      m_IgnorePlatformSupport: 0
+      m_AndroidETC2FallbackOverride: 0
+      m_ForceMaximumCompressionQuality_BC6H_BC7: 0
+    packingSettings:
+      serializedVersion: 2
+      padding: 4
+      blockOffset: 1
+      allowAlphaSplitting: 0
+      enableRotation: 0
+      enableTightPacking: 0
+      enableAlphaDilation: 0
+    secondaryTextureSettings: {}
+    variantMultiplier: 1
+    packables:
+    - {fileID: 102900000, guid: bb45c0cbc5932174d933f9a950668654, type: 3}
+    bindAsDefault: 1
+    isAtlasV2: 0
+    cachedData: {fileID: 0}
+    packedSpriteRenderDataKeys:
+    - be14a810bc7c4e440b71173306939a33: 21300000
+    - b885c3206fc36394594144589f369727: 21300000
+    - dc192d5031a20d449a1870272445cec9: 21300000
+    - d76c0141cdd2d2943b2b91219b13b134: 21300000
+    - a3e121415e475a6c9b01d36541871581: 21300000
+    - 3f7da4510520a2047978d555ed779d10: 21300000
+    - bf95ce51c0722cd4b91d6553575b02b9: 21300000
+    - 4a10c9c11ca204c498f4aa67ad808bde: 21300000
+    - da8f14d1a53c5696b1c1936606b40caa: 21300000
+    - 999773f1eb39d35418a8b5bbb112dac8: 21300000
+    - 01ba4142479555e6b70920f3d4d203e3: 21300000
+    - 39302543e74fdd24f92318f90be70538: 21300000
+    - 45d96d53dd185d13af046bca6979e9f7: 21300000
+    - 259ad263ed36534d90417ed229c1e3da: 21300000
+    - 1008aa8343175ebbb3a4f137a4e6fef1: 21300000
+    - ea6762b35bc159299c0b07dea7946ba8: 21300000
+    - 39b998b30c0556649bdb583114d846d0: 21300000
+    - f4fd29142c15551f9562206acd60f190: 21300000
+    - 50a7dd44bcf9652479cd9b2b39a9c92e: 21300000
+    - d4ac745450715ab08387f1a73b134392: 21300000
+    - 094c64d4cdc15b2fa0dd954d520f11fa: 21300000
+    - a435aee4b3e35b36a5abff8f06a10aff: 21300000
+    - dcab9a059c595146868addde659b59e1: 21300000
+    - c69c0cf503aa57398950f32c1f1ad0e3: 21300000
+    - 77e56b677f42e08448f4ba82a5ef2b32: 21300000
+    - ba0c2bd743935fafbcf8955abdcc49c3: 21300000
+    - b92d9b18e4cd7d94f9d7df66f1776f07: 21300000
+    - 393c1028094afd54abfea0be8ad8c796: 21300000
+    - 558a2558915084d4eb1442550c94e775: 21300000
+    - 6c42159847835c0d98edce5aef3c2755: 21300000
+    - 88cd21e8689c29e4abc6deeb5b04defc: 21300000
+    - 2040f3f9652e53c1a8038b5ad042682c: 21300000
+    - 7502be5a1ad63f74b89655414f13becd: 21300000
+    - 9aebfa7a77c73064794f108e6f59256a: 21300000
+    - 19c2c01b58192dc49ae9278e58f2daeb: 21300000
+    - 8e55648b7a979074d9d3df38373298c7: 21300000
+    - 364047ab1a401834ba040cdaf8231636: 21300000
+    - 97b0d17cefeb7614390d609b9768bed9: 21300000
+    - f5637dac1bfc5e448a39b46c823d9fb2: 21300000
+    - 4f060f7d488430b4588ef5243ddb9bed: 21300000
+    - 3f3ee0add7e05fd886b9e94dcb8cbef1: 21300000
+    - ae4beb5ed2528e845984b023ce93554f: 21300000
+    - 45ab3a8e5a440644599e3d68d7a0240d: 21300000
+    - 795a7eded2f1d23458d3c1fb0a23c587: 21300000
+    - 155c270fe5e354c98ebda98e7170404f: 21300000
+    - 16c7648fba235e95a44338a645eea8ea: 21300000
+    - 3088d29f1bab5614f91b97b7045faad4: 21300000
+    - 4189c59f52e8b6249be892c9c95e5fc0: 21300000
+    - 1523dfef8f5d10b4da569fd9c1286ce8: 21300000
+  m_MasterAtlas: {fileID: 0}
+  m_PackedSprites:
+  - {fileID: 21300000, guid: be14a810bc7c4e440b71173306939a33, type: 3}
+  - {fileID: 21300000, guid: b885c3206fc36394594144589f369727, type: 3}
+  - {fileID: 21300000, guid: dc192d5031a20d449a1870272445cec9, type: 3}
+  - {fileID: 21300000, guid: d76c0141cdd2d2943b2b91219b13b134, type: 3}
+  - {fileID: 21300000, guid: a3e121415e475a6c9b01d36541871581, type: 3}
+  - {fileID: 21300000, guid: 3f7da4510520a2047978d555ed779d10, type: 3}
+  - {fileID: 21300000, guid: bf95ce51c0722cd4b91d6553575b02b9, type: 3}
+  - {fileID: 21300000, guid: 4a10c9c11ca204c498f4aa67ad808bde, type: 3}
+  - {fileID: 21300000, guid: da8f14d1a53c5696b1c1936606b40caa, type: 3}
+  - {fileID: 21300000, guid: 999773f1eb39d35418a8b5bbb112dac8, type: 3}
+  - {fileID: 21300000, guid: 01ba4142479555e6b70920f3d4d203e3, type: 3}
+  - {fileID: 21300000, guid: 39302543e74fdd24f92318f90be70538, type: 3}
+  - {fileID: 21300000, guid: 45d96d53dd185d13af046bca6979e9f7, type: 3}
+  - {fileID: 21300000, guid: 259ad263ed36534d90417ed229c1e3da, type: 3}
+  - {fileID: 21300000, guid: 1008aa8343175ebbb3a4f137a4e6fef1, type: 3}
+  - {fileID: 21300000, guid: ea6762b35bc159299c0b07dea7946ba8, type: 3}
+  - {fileID: 21300000, guid: 39b998b30c0556649bdb583114d846d0, type: 3}
+  - {fileID: 21300000, guid: f4fd29142c15551f9562206acd60f190, type: 3}
+  - {fileID: 21300000, guid: 50a7dd44bcf9652479cd9b2b39a9c92e, type: 3}
+  - {fileID: 21300000, guid: d4ac745450715ab08387f1a73b134392, type: 3}
+  - {fileID: 21300000, guid: 094c64d4cdc15b2fa0dd954d520f11fa, type: 3}
+  - {fileID: 21300000, guid: a435aee4b3e35b36a5abff8f06a10aff, type: 3}
+  - {fileID: 21300000, guid: dcab9a059c595146868addde659b59e1, type: 3}
+  - {fileID: 21300000, guid: c69c0cf503aa57398950f32c1f1ad0e3, type: 3}
+  - {fileID: 21300000, guid: 77e56b677f42e08448f4ba82a5ef2b32, type: 3}
+  - {fileID: 21300000, guid: ba0c2bd743935fafbcf8955abdcc49c3, type: 3}
+  - {fileID: 21300000, guid: b92d9b18e4cd7d94f9d7df66f1776f07, type: 3}
+  - {fileID: 21300000, guid: 393c1028094afd54abfea0be8ad8c796, type: 3}
+  - {fileID: 21300000, guid: 558a2558915084d4eb1442550c94e775, type: 3}
+  - {fileID: 21300000, guid: 6c42159847835c0d98edce5aef3c2755, type: 3}
+  - {fileID: 21300000, guid: 88cd21e8689c29e4abc6deeb5b04defc, type: 3}
+  - {fileID: 21300000, guid: 2040f3f9652e53c1a8038b5ad042682c, type: 3}
+  - {fileID: 21300000, guid: 7502be5a1ad63f74b89655414f13becd, type: 3}
+  - {fileID: 21300000, guid: 9aebfa7a77c73064794f108e6f59256a, type: 3}
+  - {fileID: 21300000, guid: 19c2c01b58192dc49ae9278e58f2daeb, type: 3}
+  - {fileID: 21300000, guid: 8e55648b7a979074d9d3df38373298c7, type: 3}
+  - {fileID: 21300000, guid: 364047ab1a401834ba040cdaf8231636, type: 3}
+  - {fileID: 21300000, guid: 97b0d17cefeb7614390d609b9768bed9, type: 3}
+  - {fileID: 21300000, guid: f5637dac1bfc5e448a39b46c823d9fb2, type: 3}
+  - {fileID: 21300000, guid: 4f060f7d488430b4588ef5243ddb9bed, type: 3}
+  - {fileID: 21300000, guid: 3f3ee0add7e05fd886b9e94dcb8cbef1, type: 3}
+  - {fileID: 21300000, guid: ae4beb5ed2528e845984b023ce93554f, type: 3}
+  - {fileID: 21300000, guid: 45ab3a8e5a440644599e3d68d7a0240d, type: 3}
+  - {fileID: 21300000, guid: 795a7eded2f1d23458d3c1fb0a23c587, type: 3}
+  - {fileID: 21300000, guid: 155c270fe5e354c98ebda98e7170404f, type: 3}
+  - {fileID: 21300000, guid: 16c7648fba235e95a44338a645eea8ea, type: 3}
+  - {fileID: 21300000, guid: 3088d29f1bab5614f91b97b7045faad4, type: 3}
+  - {fileID: 21300000, guid: 4189c59f52e8b6249be892c9c95e5fc0, type: 3}
+  - {fileID: 21300000, guid: 1523dfef8f5d10b4da569fd9c1286ce8, type: 3}
+  m_PackedSpriteNamesToIndex:
+  - satellite5
+  - purple_turret
+  - santa_gun
+  - powerbank
+  - orbit_trisolaris_4
+  - holy_gun
+  - worm_segment
+  - satellite1
+  - orbit_fringe_4
+  - weapon_test_platform
+  - orbit_earth_4
+  - satellite3
+  - orbit_fourspace_4
+  - orbit_fringe_1
+  - orbit_fourspace_2
+  - orbit_singer_4
+  - four_space_crossing_platform
+  - orbit_earth_3
+  - satellite2
+  - orbit_returner_3
+  - orbit_trisolaris_1
+  - orbit_singer_1
+  - orbit_trisolaris_3
+  - orbit_fourspace_1
+  - scavenger_arm
+  - orbit_earth_2
+  - starship_earth_experimental_platform
+  - satellite7
+  - hovertank
+  - orbit_returner_1
+  - turret
+  - orbit_singer_2
+  - satellite4
+  - turret_red
+  - fringe_experimental_platform
+  - hovertank_gun
+  - singer_experimental_platform
+  - worm_joint
+  - satellite6
+  - worm_joint2
+  - graveyard_mooring_platform
+  - worm_segment2
+  - devourer_turret
+  - trisolaris_experimental_platform
+  - orbit_returner_2
+  - orbit_fringe_2
+  - returner_experimental_platform
+  - ironball
+  - repair_bot
+  m_RenderDataMap: {}
+  m_Tag: Satellites
+  m_IsVariant: 0

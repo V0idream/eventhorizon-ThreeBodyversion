@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1042,
+  "Name": "$EarthOrbitModule3",
+  "Description": "$EarthOrbitModule3Description",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1042,
+  "Faction": 21,
+  "Level": 47,
+  "Icon": "orbit_earth_3_drive",
+  "Color": "#FFFFFF",
+  "Layout": "1111",
+  "CellType": "2",
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  }
+}

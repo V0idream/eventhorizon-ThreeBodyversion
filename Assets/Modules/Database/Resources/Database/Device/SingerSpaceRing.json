@@ -1,0 +1,14 @@
+{
+  "ItemType": 2,
+  "Id": 926,
+  "DeviceClass": 4,
+  "EnergyConsumption": 18000,
+  "PassiveEnergyConsumption": 0,
+  "ScaleEnergyWithShipSize": false,
+  "Lifetime": 12,
+  "Cooldown": 45,
+  "ActivationType": 1,
+  "Color": "#FFDB8AFF",
+  "ControlButtonIcon": "controls_singer_space_ring",
+  "Range": 108
+}

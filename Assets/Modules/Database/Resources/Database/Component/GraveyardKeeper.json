@@ -1,0 +1,17 @@
+{
+  "ItemType": 1,
+  "Id": 1019,
+  "Name": "$GraveyardKeeper",
+  "Description": "$GraveyardKeeperDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 989,
+  "Faction": 26,
+  "Level": 200,
+  "Icon": "graveyard_keeper",
+  "Color": "#FFFFFF",
+  "Layout": "111111111",
+  "CellType": "6",
+  "DeviceId": 922
+}

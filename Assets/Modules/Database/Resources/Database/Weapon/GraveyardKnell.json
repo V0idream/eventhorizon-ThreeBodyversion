@@ -1,0 +1,11 @@
+{
+  "ItemType": 3,
+  "Id": 170,
+  "WeaponClass": 0,
+  "FireRate": 1.2,
+  "ActivationType": 1,
+  "ShotSound": "shot_04",
+  "ShotEffectPrefab": "FlashAdditive",
+  "EffectSize": 1.55,
+  "ControlButtonIcon": "controls_graveyard_knell"
+}

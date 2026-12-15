@@ -1,0 +1,10 @@
+{
+  "ItemType": 7,
+  "Id": 976,
+  "Name": "$ReturnerCompanion1",
+  "ModelImage": "orbit_returner_1",
+  "ModelScale": 0.26,
+  "SizeClass": 2,
+  "Layout": "6666666666666666",
+  "Barrels": []
+}

@@ -1,0 +1,20 @@
+{
+  "ItemType": 1,
+  "Id": 1091,
+  "Name": "$SingerSpaceRing",
+  "Description": "$SingerSpaceRingDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1091,
+  "Faction": 23,
+  "Level": 168,
+  "Icon": "singer_space_ring",
+  "Color": "#FFFFFF",
+  "Layout": "111111111",
+  "CellType": "6",
+  "DeviceId": 926,
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1073,
+  "Name": "$FringeMiddle",
+  "Description": "$FringeMiddleDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 1073,
+  "Faction": 25,
+  "Level": 187,
+  "Icon": "resonance_fringemiddle",
+  "Color": "#FFFFFF",
+  "Layout": "111100111100111100111100111100111100",
+  "CellType": "4",
+  "WeaponId": 180,
+  "AmmunitionId": 938,
+  "WeaponSlotType": "C"
+}

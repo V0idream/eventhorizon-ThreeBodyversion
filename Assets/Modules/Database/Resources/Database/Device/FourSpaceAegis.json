@@ -1,0 +1,15 @@
+{
+  "ItemType": 2,
+  "Id": 923,
+  "DeviceClass": 2,
+  "EnergyConsumption": 0,
+  "PassiveEnergyConsumption": 0,
+  "Power": 0.84,
+  "Size": 1.6,
+  "Cooldown": 1.3,
+  "ActivationType": 2,
+  "Color": "#D9ABFFFF",
+  "ControlButtonIcon": "controls_four_space_aegis",
+  "Prefab": 2,
+  "Range": 40.0
+}

@@ -1,0 +1,40 @@
+{
+  "ItemType": 25,
+  "Id": 929,
+  "Body": {
+    "Size": 1.25,
+    "Range": 410,
+    "Color": "#B1E2A6",
+    "BulletPrefab": 3,
+    "EnergyCost": 780,
+    "Weight": 0.18,
+    "HitPoints": 90,
+    "Velocity": 95,
+    "Lifetime": 5,
+    "CanBeDisarmed": true,
+    "AiBulletBehavior": 1
+  },
+  "Controller": {
+    "Type": 1,
+    "StartingVelocityModifier": 0.35
+  },
+  "Triggers": [
+    {
+      "Condition": 3,
+      "EffectType": 1,
+      "VisualEffect": 3,
+      "Color": "#B1E2A6",
+      "Size": 3,
+      "Lifetime": 0.32,
+      "AudioClip": "explosion_01"
+    }
+  ],
+  "ImpactType": 0,
+  "Effects": [
+    {
+      "Type": 0,
+      "DamageType": 3,
+      "Power": 14800
+    }
+  ]
+}

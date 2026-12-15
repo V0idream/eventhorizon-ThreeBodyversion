@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1017,
+  "Name": "$GraveyardPilgrim",
+  "Description": "$GraveyardPilgrimDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 987,
+  "Faction": 26,
+  "Level": 190,
+  "Icon": "graveyard_pilgrim",
+  "Color": "#FFFFFF",
+  "Layout": "0110111111111111",
+  "CellType": "4",
+  "WeaponId": 171,
+  "AmmunitionId": 929,
+  "WeaponSlotType": "M"
+}

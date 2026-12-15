@@ -1,0 +1,86 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Economy.Products;
+using GameModel;
+using GameModel.Quests;
+using GameServices.Economy;
+using GameServices.Player;
+using Model.Military;
+
+namespace Combat.Domain
+{
+    public class CombatReward : IReward
+    {
+        public CombatReward(CombatModel combatModel, PlayerSkills playerSkills, LootGenerator lootGenerator, Galaxy.Star currentStar)
+        {
+            if (combatModel.IsLootAllowed())
+            {
+                foreach (var item in CreateItems(combatModel, lootGenerator, currentStar))
+                {
+                    var rewardItem = combatModel.IsStarbaseDefense
+                        ? CommonProduct.Create(item.Type, MultiplyReward(item.Quantity, StarbaseDefenseRewardMultiplier))
+                        : item;
+                    IProduct product;
+                    if (_items.TryGetValue(rewardItem.Type.Id, out product))
+                        _items[rewardItem.Type.Id] = CommonProduct.Create(rewardItem.Type,
+                            AddRewardQuantities(rewardItem.Quantity, product.Quantity));
+                    else
+                        _items.Add(rewardItem.Type.Id, rewardItem);
+                }
+            }
+
+            PlayerExperience = ExperienceData.Empty;
+            if (combatModel.IsExpAllowed())
+            {
+                var expMultiplier = playerSkills.ExperienceMultiplier *
+                    (combatModel.IsStarbaseDefense ? StarbaseDefenseRewardMultiplier : 1f);
+                foreach (var item in combatModel.PlayerExperience)
+                {
+                    var exp = (long) (item.Value*expMultiplier);
+                    if (exp <= 0)
+                        continue;
+
+                    _experience.Add(new ExperienceData(item.Key, exp));
+                }
+
+                var totalExp = Experience.Sum(item => item.ExperienceAfter - item.ExperienceBefore);
+                PlayerExperience = new ExperienceData(playerSkills.Experience,
+                    GameModel.Skills.Experience.ConvertCombatExperience(totalExp, playerSkills.Experience.Level));
+            }
+        }
+
+        private static int MultiplyReward(int quantity, int multiplier)
+        {
+            return (int)Math.Min(int.MaxValue, Math.Max(0L, (long)quantity * multiplier));
+        }
+
+        private static int AddRewardQuantities(int first, int second)
+        {
+            return (int)Math.Min(int.MaxValue, Math.Max(0L, (long)first + second));
+        }
+
+        public IEnumerable<IProduct> Items { get { return _items.Values; } }
+        public IEnumerable<ExperienceData> Experience { get { return _experience; } }
+        public ExperienceData PlayerExperience { get; private set; }
+
+        private IEnumerable<IProduct> CreateItems(CombatModel combatModel, LootGenerator lootGenerator, Galaxy.Star currentStar)
+        {
+            if (combatModel.SpecialRewards != null)
+                foreach (var item in combatModel.SpecialRewards)
+                    yield return item;
+
+            if (combatModel.Rules.DisableRandomLoot)
+                yield break;
+
+            var rewards = lootGenerator.GetCommonReward(combatModel.EnemyFleet.Ships.Where(item => item.Status == ShipStatus.Destroyed).Select(item => item.ShipData),
+                currentStar.Level, currentStar.Region.Faction, currentStar.Id);
+            foreach (var item in rewards)
+                yield return item;
+        }
+
+        private readonly Dictionary<string, IProduct> _items = new Dictionary<string, IProduct>();
+        private readonly List<ExperienceData> _experience = new List<ExperienceData>();
+        private const int StarbaseDefenseRewardMultiplier = 10;
+    }
+}

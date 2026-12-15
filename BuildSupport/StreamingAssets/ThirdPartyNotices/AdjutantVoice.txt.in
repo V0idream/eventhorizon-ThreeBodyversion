@@ -1,0 +1,7 @@
+Adjutant voice pack: 138 pre-rendered Chinese neural speech clips.
+Model: hexgrad/Kokoro-82M-v1.1-zh, voice zf_001, Apache-2.0.
+https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
+ONNX: https://huggingface.co/csukuangfj/kokoro-multi-lang-v1_1
+Generated with sherpa-onnx 1.13.8 on the development workstation only.
+No TTS model or system speech engine is used by the game.
+Dialogue composed for this mod. Speed 1.08; silence trimming and volume normalization.

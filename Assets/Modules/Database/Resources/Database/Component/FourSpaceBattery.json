@@ -1,0 +1,16 @@
+{
+  "ItemType": 1,
+  "Id": 1023,
+  "Name": "$FourSpaceBattery",
+  "Description": "$FourSpaceBatteryDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 3,
+  "Availability": 1,
+  "ComponentStatsId": 993,
+  "Faction": 27,
+  "Level": 180,
+  "Icon": "four_space_battery",
+  "Color": "#FFFFFF",
+  "Layout": "1111",
+  "CellType": "2"
+}

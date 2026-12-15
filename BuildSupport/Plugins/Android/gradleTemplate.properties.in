@@ -1,0 +1,10 @@
+# The Three Body resource set is large enough that Android's asset compressor
+# can exhaust Unity's default Gradle heap while producing a release APK.
+org.gradle.jvmargs=-Xmx8192M
+org.gradle.parallel=true
+unityStreamingAssets=**STREAMING_ASSETS**
+# Android Resolver Properties Start
+android.useAndroidX=true
+android.enableJetifier=true
+# Android Resolver Properties End
+**ADDITIONAL_PROPERTIES**

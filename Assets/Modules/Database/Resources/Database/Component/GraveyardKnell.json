@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1016,
+  "Name": "$GraveyardKnell",
+  "Description": "$GraveyardKnellDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 986,
+  "Faction": 26,
+  "Level": 185,
+  "Icon": "graveyard_knell",
+  "Color": "#FFFFFF",
+  "Layout": "011110011110011110011110011110011110",
+  "CellType": "4",
+  "WeaponId": 170,
+  "AmmunitionId": 928,
+  "WeaponSlotType": "C"
+}

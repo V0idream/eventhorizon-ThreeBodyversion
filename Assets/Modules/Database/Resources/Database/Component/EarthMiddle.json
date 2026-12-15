@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1070,
+  "Name": "$EarthMiddle",
+  "Description": "$EarthMiddleDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 1070,
+  "Faction": 21,
+  "Level": 48,
+  "Icon": "resonance_earthmiddle",
+  "Color": "#FFFFFF",
+  "Layout": "1110111011101110",
+  "CellType": "4",
+  "WeaponId": 177,
+  "AmmunitionId": 935,
+  "WeaponSlotType": "C"
+}

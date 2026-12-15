@@ -1,0 +1,10 @@
+{
+  "ItemType": 7,
+  "Id": 956,
+  "Name": "$GraveyardMooringPlatform",
+  "ModelImage": "graveyard_mooring_platform",
+  "ModelScale": 0.36,
+  "SizeClass": 4,
+  "Layout": "666666666",
+  "Barrels": []
+}

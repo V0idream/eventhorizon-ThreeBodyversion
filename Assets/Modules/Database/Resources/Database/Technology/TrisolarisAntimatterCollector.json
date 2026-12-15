@@ -1,0 +1,11 @@
+{
+  "ItemType": 10,
+  "Id": 403,
+  "Type": 0,
+  "ItemId": 940,
+  "Faction": 22,
+  "Price": 5,
+  "Dependencies": [
+    399
+  ]
+}

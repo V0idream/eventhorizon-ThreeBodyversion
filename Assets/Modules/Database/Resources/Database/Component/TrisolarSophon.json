@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 999,
+  "Name": "$TrisolarSophon",
+  "Description": "$TrisolarSophonDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 971,
+  "Faction": 22,
+  "Level": 110,
+  "Icon": "trisolar_sophon",
+  "Color": "#FFFFFF",
+  "Layout": "011111110",
+  "CellType": "4",
+  "WeaponId": 165,
+  "AmmunitionId": 923,
+  "WeaponSlotType": "C"
+}

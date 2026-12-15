@@ -1,0 +1,11 @@
+{
+  "ItemType": 3,
+  "Id": 180,
+  "WeaponClass": 0,
+  "FireRate": 0.82,
+  "ActivationType": 1,
+  "ShotSound": "shot_04",
+  "ShotEffectPrefab": "FlashAdditive",
+  "EffectSize": 2,
+  "ControlButtonIcon": "resonance_fringemiddle"
+}

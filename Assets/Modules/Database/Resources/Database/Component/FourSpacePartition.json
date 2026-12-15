@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1078,
+  "Name": "$FourSpacePartition",
+  "Description": "$FourSpacePartitionDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 1078,
+  "Faction": 27,
+  "Level": 204,
+  "Icon": "resonance_fourspacepartition",
+  "Color": "#FFFFFF",
+  "Layout": "1",
+  "CellType": "4",
+  "WeaponId": 185,
+  "AmmunitionId": 943,
+  "WeaponSlotType": "L"
+}

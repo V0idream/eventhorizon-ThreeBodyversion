@@ -1,0 +1,9 @@
+Event Horizon — historical project credits
+Base game, graphic design and development: Pavel Zinchenko
+Legacy sound effects: freesound.org (as credited by the original project)
+Original game credits include Matthew Le Blanc (SynthR), Robson Cozendey, Vertex Studio.
+Audio provenance is not an additional license grant.
+
+https://github.com/PavelZinchenko/event-horizon-main/tree/7989912d6437cff244aa6d38ec1c31d0fc64b8bd
+https://github.com/PavelZinchenko/event-horizon-modules/tree/58cfe74220b47ddd9ac728e22adc2283058fecdf
+https://github.com/V0idream/eventhorizon-ThreeBodyversion

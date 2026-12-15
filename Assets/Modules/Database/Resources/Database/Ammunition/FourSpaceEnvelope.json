@@ -1,0 +1,38 @@
+{
+  "ItemType": 25,
+  "Id": 941,
+  "Body": {
+    "Size": 2.4,
+    "Range": 710,
+    "Color": "#EAC9FF",
+    "BulletPrefab": 2,
+    "EnergyCost": 78000,
+    "Length": 2.5,
+    "Velocity": 280,
+    "Weight": 0.35,
+    "Lifetime": 2.786
+  },
+  "Triggers": [
+    {
+      "Condition": 3,
+      "EffectType": 1,
+      "VisualEffect": 1,
+      "Color": "#F4D6FF",
+      "Size": 1.55,
+      "Lifetime": 0.32,
+      "AudioClip": "hit_02"
+    }
+  ],
+  "ImpactType": 0,
+  "Effects": [
+    {
+      "Type": 0,
+      "DamageType": 0,
+      "Power": 124000
+    },
+    {
+      "Type": 3,
+      "Power": 45000
+    }
+  ]
+}

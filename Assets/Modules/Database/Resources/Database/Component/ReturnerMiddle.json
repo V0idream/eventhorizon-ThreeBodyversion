@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1074,
+  "Name": "$ReturnerMiddle",
+  "Description": "$ReturnerMiddleDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 1074,
+  "Faction": 24,
+  "Level": 210,
+  "Icon": "resonance_returnermiddle",
+  "Color": "#FFFFFF",
+  "Layout": "111110111110111110111110111110111110",
+  "CellType": "4",
+  "WeaponId": 181,
+  "AmmunitionId": 939,
+  "WeaponSlotType": "C"
+}

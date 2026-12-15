@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1025,
+  "Name": "$FourSpaceChord",
+  "Description": "$FourSpaceChordDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 995,
+  "Faction": 27,
+  "Level": 180,
+  "Icon": "four_space_chord",
+  "Color": "#FFFFFF",
+  "Layout": "1111111111111111",
+  "CellType": "4",
+  "WeaponId": 173,
+  "AmmunitionId": 931,
+  "WeaponSlotType": "L"
+}

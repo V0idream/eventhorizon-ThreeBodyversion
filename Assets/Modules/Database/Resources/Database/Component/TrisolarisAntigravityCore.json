@@ -1,0 +1,16 @@
+{
+  "ItemType": 1,
+  "Id": 949,
+  "Name": "$TrisolarisAntigravityCore",
+  "Description": "$TrisolarisAntigravityCoreDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 326,
+  "Faction": 22,
+  "Level": 100,
+  "Icon": "trisolaris_antigravity_core",
+  "Color": "#FFFFFF",
+  "Layout": "110110110",
+  "CellType": "6"
+}

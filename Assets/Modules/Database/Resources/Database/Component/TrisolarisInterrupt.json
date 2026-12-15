@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1077,
+  "Name": "$TrisolarisInterrupt",
+  "Description": "$TrisolarisInterruptDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 1077,
+  "Faction": 22,
+  "Level": 106,
+  "Icon": "resonance_trisolarisinterrupt",
+  "Color": "#FFFFFF",
+  "Layout": "1",
+  "CellType": "4",
+  "WeaponId": 184,
+  "AmmunitionId": 942,
+  "WeaponSlotType": "L"
+}

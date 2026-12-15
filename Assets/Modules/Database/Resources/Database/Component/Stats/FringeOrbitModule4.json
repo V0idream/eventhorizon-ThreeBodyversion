@@ -1,0 +1,10 @@
+{
+  "ItemType": 11,
+  "Id": 1055,
+  "Type": 0,
+  "DronesBuiltPerSecond": 1.0,
+  "DroneDamageModifier": 0.2,
+  "DroneSpeedModifier": 0.12,
+  "EnergyRechargeRate": -2200,
+  "Weight": 620
+}

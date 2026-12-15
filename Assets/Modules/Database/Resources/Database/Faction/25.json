@@ -1,0 +1,13 @@
+{
+  "ItemType": 14,
+  "Id": 25,
+  "Name": "$Faction25",
+  "Color": "#FF8A4F",
+  "Icon": "faction_25",
+  "HomeStarDistance": 500,
+  "HomeStarDistanceMax": 5000,
+  "WanderingShipsDistance": 500,
+  "WanderingShipsDistanceMax": 5000,
+  "HideFromMerchants": true,
+  "NoMissions": true
+}

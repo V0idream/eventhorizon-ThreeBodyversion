@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1053,
+  "Name": "$FringeOrbitModule2",
+  "Description": "$FringeOrbitModule2Description",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1053,
+  "Faction": 25,
+  "Level": 166,
+  "Icon": "orbit_fringe_2_drive",
+  "Color": "#FFFFFF",
+  "Layout": "111111111",
+  "CellType": "2",
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  }
+}

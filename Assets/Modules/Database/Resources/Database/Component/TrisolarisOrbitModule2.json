@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1045,
+  "Name": "$TrisolarisOrbitModule2",
+  "Description": "$TrisolarisOrbitModule2Description",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1045,
+  "Faction": 22,
+  "Level": 101,
+  "Icon": "orbit_trisolaris_2_drive",
+  "Color": "#FFFFFF",
+  "Layout": "110110110",
+  "CellType": "2",
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  }
+}

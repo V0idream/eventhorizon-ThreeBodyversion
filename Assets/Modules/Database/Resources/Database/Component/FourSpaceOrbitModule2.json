@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1061,
+  "Name": "$FourSpaceOrbitModule2",
+  "Description": "$FourSpaceOrbitModule2Description",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1061,
+  "Faction": 27,
+  "Level": 201,
+  "Icon": "orbit_fourspace_2_drive",
+  "Color": "#FFFFFF",
+  "Layout": "1111111111111111",
+  "CellType": "2",
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  }
+}

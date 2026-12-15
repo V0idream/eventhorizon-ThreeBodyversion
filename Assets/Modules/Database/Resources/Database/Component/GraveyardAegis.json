@@ -1,0 +1,17 @@
+{
+  "ItemType": 1,
+  "Id": 1014,
+  "Name": "$GraveyardAegis",
+  "Description": "$GraveyardAegisDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 2,
+  "Availability": 1,
+  "ComponentStatsId": 984,
+  "Faction": 26,
+  "Level": 185,
+  "Icon": "graveyard_aegis",
+  "Color": "#FFFFFF",
+  "Layout": "0110111111110110",
+  "CellType": "2",
+  "DeviceId": 921
+}

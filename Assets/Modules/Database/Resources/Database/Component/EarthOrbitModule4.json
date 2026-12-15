@@ -1,0 +1,20 @@
+{
+  "ItemType": 1,
+  "Id": 1043,
+  "Name": "$EarthOrbitModule4",
+  "Description": "$EarthOrbitModule4Description",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1043,
+  "Faction": 21,
+  "Level": 48,
+  "Icon": "orbit_earth_4_drive",
+  "Color": "#FFFFFF",
+  "Layout": "1111",
+  "CellType": "6",
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  },
+  "DeviceId": 8
+}

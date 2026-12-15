@@ -1,0 +1,39 @@
+{
+  "ItemType": 25,
+  "Id": 927,
+  "Body": {
+    "Size": 1.25,
+    "Range": 245,
+    "Color": "#83FADF",
+    "BulletPrefab": 2,
+    "EnergyCost": 82,
+    "AttachedToParent": true,
+    "Lifetime": 0.15,
+    "AiBulletBehavior": 2
+  },
+  "Controller": {
+    "Type": 2
+  },
+  "Triggers": [
+    {
+      "Condition": 3,
+      "EffectType": 1,
+      "VisualEffect": 1,
+      "Color": "#83FADF",
+      "Size": 1.25,
+      "Lifetime": 0.11
+    }
+  ],
+  "ImpactType": 2,
+  "Effects": [
+    {
+      "Type": 0,
+      "DamageType": 1,
+      "Power": 1750
+    },
+    {
+      "Type": 11,
+      "Power": 200
+    }
+  ]
+}

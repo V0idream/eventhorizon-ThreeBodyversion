@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1071,
+  "Name": "$TrisolarisMiddle",
+  "Description": "$TrisolarisMiddleDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 1071,
+  "Faction": 22,
+  "Level": 106,
+  "Icon": "resonance_trisolarismiddle",
+  "Color": "#FFFFFF",
+  "Layout": "1110111011101110",
+  "CellType": "4",
+  "WeaponId": 178,
+  "AmmunitionId": 936,
+  "WeaponSlotType": "C"
+}

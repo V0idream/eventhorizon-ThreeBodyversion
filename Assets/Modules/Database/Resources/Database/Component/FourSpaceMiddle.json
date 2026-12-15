@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1075,
+  "Name": "$FourSpaceMiddle",
+  "Description": "$FourSpaceMiddleDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 1075,
+  "Faction": 27,
+  "Level": 204,
+  "Icon": "resonance_fourspacemiddle",
+  "Color": "#FFFFFF",
+  "Layout": "111110111110111110111110111110111110",
+  "CellType": "4",
+  "WeaponId": 182,
+  "AmmunitionId": 940,
+  "WeaponSlotType": "C"
+}

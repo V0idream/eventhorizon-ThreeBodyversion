@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1001,
+  "Name": "$ReturnerEcho",
+  "Description": "$ReturnerEchoDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 973,
+  "Faction": 24,
+  "Level": 200,
+  "Icon": "returner_echo",
+  "Color": "#FFFFFF",
+  "Layout": "0111011111111111111101110",
+  "CellType": "4",
+  "WeaponId": 167,
+  "AmmunitionId": 925,
+  "WeaponSlotType": "C"
+}

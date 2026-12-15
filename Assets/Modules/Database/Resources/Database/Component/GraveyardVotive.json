@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1015,
+  "Name": "$GraveyardVotive",
+  "Description": "$GraveyardVotiveDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 985,
+  "Faction": 26,
+  "Level": 180,
+  "Icon": "graveyard_votive",
+  "Color": "#FFFFFF",
+  "Layout": "1111111111111111",
+  "CellType": "4",
+  "WeaponId": 169,
+  "AmmunitionId": 927,
+  "WeaponSlotType": "L"
+}

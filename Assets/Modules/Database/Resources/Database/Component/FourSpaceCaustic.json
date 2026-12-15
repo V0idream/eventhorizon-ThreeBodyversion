@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1028,
+  "Name": "$FourSpaceCaustic",
+  "Description": "$FourSpaceCausticDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 998,
+  "Faction": 27,
+  "Level": 200,
+  "Icon": "four_space_caustic",
+  "Color": "#FFFFFF",
+  "Layout": "001100011110111111111111011110001100",
+  "CellType": "4",
+  "WeaponId": 176,
+  "AmmunitionId": 934,
+  "WeaponSlotType": "S"
+}

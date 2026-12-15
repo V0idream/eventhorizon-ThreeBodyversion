@@ -1,0 +1,11 @@
+{
+  "ItemType": 11,
+  "Id": 981,
+  "Type": 1,
+  "Weight": 180,
+  "ArmorPoints": 5200,
+  "KineticResistance": 1650,
+  "EnergyResistance": 1050,
+  "ThermalResistance": 950,
+  "CorrosiveResistance": 2100
+}

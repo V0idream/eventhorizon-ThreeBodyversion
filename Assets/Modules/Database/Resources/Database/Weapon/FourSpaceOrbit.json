@@ -1,0 +1,11 @@
+{
+  "ItemType": 3,
+  "Id": 175,
+  "WeaponClass": 0,
+  "FireRate": 0.65,
+  "ActivationType": 1,
+  "ShotSound": "shot_01",
+  "ShotEffectPrefab": "FlashAdditive",
+  "EffectSize": 1.25,
+  "ControlButtonIcon": "controls_four_space_orbit"
+}

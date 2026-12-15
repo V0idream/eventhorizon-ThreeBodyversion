@@ -1,0 +1,16 @@
+{
+  "ItemType": 1,
+  "Id": 1022,
+  "Name": "$FourSpaceReactor",
+  "Description": "$FourSpaceReactorDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 3,
+  "Availability": 1,
+  "ComponentStatsId": 992,
+  "Faction": 27,
+  "Level": 180,
+  "Icon": "four_space_reactor",
+  "Color": "#FFFFFF",
+  "Layout": "1111",
+  "CellType": "2"
+}

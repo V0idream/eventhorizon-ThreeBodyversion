@@ -1,0 +1,17 @@
+{
+  "ItemType": 1,
+  "Id": 1024,
+  "Name": "$FourSpaceAegis",
+  "Description": "$FourSpaceAegisDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 2,
+  "Availability": 1,
+  "ComponentStatsId": 994,
+  "Faction": 27,
+  "Level": 185,
+  "Icon": "four_space_aegis",
+  "Color": "#FFFFFF",
+  "Layout": "0110111111110110",
+  "CellType": "2",
+  "DeviceId": 923
+}

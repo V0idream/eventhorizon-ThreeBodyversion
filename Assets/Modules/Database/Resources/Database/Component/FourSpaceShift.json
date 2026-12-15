@@ -1,0 +1,17 @@
+{
+  "ItemType": 1,
+  "Id": 1029,
+  "Name": "$FourSpaceShift",
+  "Description": "$FourSpaceShiftDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 999,
+  "Faction": 27,
+  "Level": 200,
+  "Icon": "four_space_shift",
+  "Color": "#FFFFFF",
+  "Layout": "1111111111111111",
+  "CellType": "6",
+  "DeviceId": 924
+}

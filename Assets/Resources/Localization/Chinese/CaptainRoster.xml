@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <string name="TBCaptainRosterTitle">舰长</string>
+    <string name="TBCaptainRosterClose">关闭</string>
+    <string name="TBCaptainRosterSelected">已任命</string>
+    <string name="TBCaptainRosterAssign">任命</string>
+    <string name="TBCaptainRosterHint">滑动查看，轻触任命，下一战生效。新舰长仅限单人手操，装有自动驾驶模块时无效。</string>
+    <string name="TBCaptainRosterCurrent">当值</string>
+    <string name="TBCaptainRosterAdapted">文明徽记</string>
+    <string name="TBCaptainLateSignalTrigger">静默交班：隐匿 3 秒</string>
+    <string name="TBCaptainAfterbeatTrigger">同拍回声：保持锁定，持续回能</string>
+    <string name="TBCaptainLinHuiTrigger">折面返航：已修复 20% 装甲</string>
+    <string name="TBCaptainZhangBeihaiName">章北海</string>
+    <string name="TBCaptainZhangBeihaiSkill">走为上策</string>
+    <string name="TBCaptainZhangBeihaiDescription">更换飞船操作瞬间完成。每场战斗限一次：第一艘玩家操控的飞船被击毁时，保留其 10% 装甲并立即进入选择飞船页面。</string>
+    <string name="TBCaptainZhangBeihaiOrigin">星舰地球</string>
+    <string name="TBCaptainChuYanName">褚岩</string>
+    <string name="TBCaptainChuYanSkill">黑暗战役</string>
+    <string name="TBCaptainChuYanDescription">每有一名友军舰船被击毁，当前舰船回复 15% 装甲和 50% 能量；其本局武器伤害提高 20%，最多提高 200%。</string>
+    <string name="TBCaptainChuYanOrigin">星舰地球</string>
+    <string name="TBCaptainLateSignalName">一三七九号监听员</string>
+    <string name="TBCaptainLateSignalSkill">静默交班</string>
+    <string name="TBCaptainLateSignalDescription">护盾降至 25% 及以下时，隐匿 3 秒。无盾舰改为装甲降至 50% 及以下时触发。冷却 20 秒，每战 2 次。</string>
+    <string name="TBCaptainLateSignalOrigin">三体文明</string>
+    <string name="TBCaptainAfterbeatName">歌者</string>
+    <string name="TBCaptainAfterbeatSkill">同拍回声</string>
+    <string name="TBCaptainAfterbeatDescription">锁定同一敌舰 2 秒，缺能时每秒回复能量上限的 10%，持续 4 秒。换目标或失锁即停，触发后冷却 12 秒。</string>
+    <string name="TBCaptainAfterbeatOrigin">歌者文明</string>
+    <string name="TBCaptainLinHuiName">林洄</string>
+    <string name="TBCaptainLinHuiSkill">折面返航</string>
+    <string name="TBCaptainLinHuiDescription">装甲不超过 60% 时，连续 5 秒未伤及装甲，修复装甲上限的 20%。冷却 20 秒，每战 2 次。</string>
+    <string name="TBCaptainLinHuiOrigin">星舰人类 · 四维碎片测绘员</string>
+</resources>

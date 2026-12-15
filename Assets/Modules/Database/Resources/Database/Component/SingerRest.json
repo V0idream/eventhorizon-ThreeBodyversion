@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1000,
+  "Name": "$SingerRest",
+  "Description": "$SingerRestDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 972,
+  "Faction": 23,
+  "Level": 200,
+  "Icon": "singer_rest",
+  "Color": "#FFFFFF",
+  "Layout": "111111111",
+  "CellType": "4",
+  "WeaponId": 166,
+  "AmmunitionId": 924,
+  "WeaponSlotType": "C"
+}

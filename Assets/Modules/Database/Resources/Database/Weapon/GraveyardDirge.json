@@ -1,0 +1,11 @@
+{
+  "ItemType": 3,
+  "Id": 172,
+  "WeaponClass": 0,
+  "FireRate": 3.8,
+  "ActivationType": 1,
+  "ShotSound": "shot_12",
+  "ShotEffectPrefab": "FlashAdditive",
+  "EffectSize": 2.45,
+  "ControlButtonIcon": "controls_graveyard_dirge"
+}

@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1027,
+  "Name": "$FourSpaceOrbit",
+  "Description": "$FourSpaceOrbitDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 997,
+  "Faction": 27,
+  "Level": 190,
+  "Icon": "four_space_orbit",
+  "Color": "#FFFFFF",
+  "Layout": "0110111111111111",
+  "CellType": "4",
+  "WeaponId": 175,
+  "AmmunitionId": 933,
+  "WeaponSlotType": "M"
+}

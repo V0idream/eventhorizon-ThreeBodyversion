@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1048,
+  "Name": "$SingerOrbitModule1",
+  "Description": "$SingerOrbitModule1Description",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1048,
+  "Faction": 23,
+  "Level": 165,
+  "Icon": "orbit_singer_1_drive",
+  "Color": "#FFFFFF",
+  "Layout": "111111111",
+  "CellType": "1",
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "ItemType": 7,
+  "Id": 961,
+  "Name": "$EarthCompanion2",
+  "ModelImage": "orbit_earth_2",
+  "ModelScale": 0.32,
+  "SizeClass": 3,
+  "Layout": "6666",
+  "Barrels": []
+}

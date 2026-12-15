@@ -1,0 +1,125 @@
+{
+  "ItemType": 8,
+  "Id": 1145175,
+  "ShipId": 11034,
+  "AvailableForPlayer": true,
+  "AvailableForEnemy": true,
+  "DifficultyClass": 5,
+  "BuildFaction": 24,
+  "Components": [
+    {
+      "ComponentId": 992,
+      "X": 21,
+      "Y": 44,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 992,
+      "X": 35,
+      "Y": 44,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 992,
+      "X": 25,
+      "Y": 48,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 992,
+      "X": 31,
+      "Y": 48,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 991,
+      "X": 25,
+      "Y": 31,
+      "BarrelId": -1,
+      "KeyBinding": 3
+    },
+    {
+      "ComponentId": 989,
+      "X": 30,
+      "Y": 34,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 989,
+      "X": 25,
+      "Y": 37,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 990,
+      "X": 30,
+      "Y": 31,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 990,
+      "X": 25,
+      "Y": 34,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 990,
+      "X": 30,
+      "Y": 37,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 990,
+      "X": 25,
+      "Y": 29,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 990,
+      "X": 28,
+      "Y": 34,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 990,
+      "X": 23,
+      "Y": 37,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 990,
+      "X": 30,
+      "Y": 29,
+      "BarrelId": -1,
+      "KeyBinding": -1
+    },
+    {
+      "ComponentId": 994,
+      "X": 21,
+      "Y": 22,
+      "BarrelId": 0,
+      "KeyBinding": 0
+    },
+    {
+      "ComponentId": 994,
+      "X": 31,
+      "Y": 22,
+      "BarrelId": 1,
+      "KeyBinding": 0
+    }
+  ],
+  "LeftSatelliteBuild": 976,
+  "RightSatelliteBuild": 0
+}

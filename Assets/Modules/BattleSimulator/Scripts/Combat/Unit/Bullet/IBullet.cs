@@ -1,0 +1,20 @@
+﻿using Combat.Component.Body;
+using Combat.Component.Bullet.Lifetime;
+using Combat.Component.Unit;
+using Combat.Unit;
+
+namespace Combat.Component.Bullet
+{
+    public interface IBullet : IUnit
+    {
+        ILifetime Lifetime { get; }
+        bool IsInterceptionProjectile { get; }
+        IUnit GuidanceTarget { get; set; }
+        void Detonate();
+
+        /// <summary>
+        /// Returns a body that is attached to this bullet, and has world size of exactly 1
+        /// </summary>
+        IBody GetUnitSizedBody();
+    }
+}

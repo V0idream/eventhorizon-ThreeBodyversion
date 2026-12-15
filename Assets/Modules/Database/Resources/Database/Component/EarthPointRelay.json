@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1080,
+  "Name": "$EarthPointRelay",
+  "Description": "$EarthPointRelayDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1080,
+  "Faction": 21,
+  "Level": 45,
+  "Icon": "earth_point_relay",
+  "Color": "#FFFFFF",
+  "Layout": "1111",
+  "CellType": "6",
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  }
+}

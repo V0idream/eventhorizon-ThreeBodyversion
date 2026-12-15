@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1058,
+  "Name": "$ReturnerOrbitModule3",
+  "Description": "$ReturnerOrbitModule3Description",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1058,
+  "Faction": 24,
+  "Level": 202,
+  "Icon": "orbit_returner_3_drive",
+  "Color": "#FFFFFF",
+  "Layout": "1111111111111111",
+  "CellType": "6",
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  }
+}

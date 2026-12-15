@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1018,
+  "Name": "$GraveyardDirge",
+  "Description": "$GraveyardDirgeDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 988,
+  "Faction": 26,
+  "Level": 200,
+  "Icon": "graveyard_dirge",
+  "Color": "#FFFFFF",
+  "Layout": "001100011110111111111111011110001100",
+  "CellType": "4",
+  "WeaponId": 172,
+  "AmmunitionId": 930,
+  "WeaponSlotType": "S"
+}

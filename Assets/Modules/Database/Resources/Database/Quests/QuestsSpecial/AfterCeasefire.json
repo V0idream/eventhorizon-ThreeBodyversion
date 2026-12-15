@@ -1,0 +1,10 @@
+{
+  "ItemType": 15,
+  "Id": 206,
+  "Name": "$Quest_AfterCeasefire",
+  "QuestType": 2,
+  "StartCondition": 0,
+  "Nodes": [
+    { "Id": 900, "Type": 40 }
+  ]
+}

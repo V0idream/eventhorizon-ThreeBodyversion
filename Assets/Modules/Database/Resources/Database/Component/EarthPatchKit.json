@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1081,
+  "Name": "$EarthPatchKit",
+  "Description": "$EarthPatchKitDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 6,
+  "Availability": 1,
+  "ComponentStatsId": 1081,
+  "Faction": 21,
+  "Level": 45,
+  "Icon": "earth_patch_kit",
+  "Color": "#FFFFFF",
+  "Layout": "1111",
+  "CellType": "6",
+  "Restrictions": {
+    "MaxComponentAmount": 1
+  }
+}

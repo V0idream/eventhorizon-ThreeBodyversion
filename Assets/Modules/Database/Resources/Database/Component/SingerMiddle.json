@@ -1,0 +1,19 @@
+{
+  "ItemType": 1,
+  "Id": 1072,
+  "Name": "$SingerMiddle",
+  "Description": "$SingerMiddleDescription",
+  "ContentSource": 1,
+  "DisplayCategory": 1,
+  "Availability": 1,
+  "ComponentStatsId": 1072,
+  "Faction": 23,
+  "Level": 182,
+  "Icon": "resonance_singermiddle",
+  "Color": "#FFFFFF",
+  "Layout": "111110111110111110111110111110111110",
+  "CellType": "4",
+  "WeaponId": 179,
+  "AmmunitionId": 937,
+  "WeaponSlotType": "C"
+}
